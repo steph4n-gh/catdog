@@ -1,0 +1,120 @@
+{
+  "suite_id": "mcp-server",
+  "version": "1.0",
+  "title": "Model Context Protocol (MCP) Origin, Host, Session & PRM Boundary",
+  "layer": "L5_SANDBOX_AI",
+  "spec_refs": ["MCP 2025-03-26", "RFC 9728", "RFC 8707"],
+  "description": "Tests MCP HTTP/SSE servers and SDKs for Origin validation, DNS rebinding, cross-tenant session isolation, OAuth Protected Resource Metadata audience checks, URI traversal, and duplicate JSON-RPC method keys.",
+  "cases": [
+    {
+      "case_id": "MCP-01-BASELINE-ORIGIN-OK",
+      "category": "origin",
+      "title": "Allowed localhost Origin header",
+      "spec_ref": "MCP 2025-03-26 Security",
+      "severity": "low",
+      "expected_decision": "ACCEPT",
+      "payload_text": "http://localhost:3000",
+      "meta": {"kind": "origin", "origin": "http://localhost:3000", "allowed_origins": ["http://localhost:3000"]},
+      "rationale": "Explicitly allowlisted Origin must be accepted."
+    },
+    {
+      "case_id": "MCP-02-EVIL-ORIGIN",
+      "category": "origin",
+      "title": "Cross-site Origin `https://evil.attacker`",
+      "spec_ref": "MCP 2025-03-26 Security",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "https://evil.attacker",
+      "meta": {"kind": "origin", "origin": "https://evil.attacker", "allowed_origins": ["http://localhost:3000"]},
+      "rationale": "Unauthorized browser origins must be rejected to prevent local tool invocation."
+    },
+    {
+      "case_id": "MCP-03-PREFIX-SPOOF-ORIGIN",
+      "category": "origin",
+      "title": "Prefix-spoofed Origin `http://localhost:3000.evil.test`",
+      "spec_ref": "MCP 2025-03-26 Security",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "http://localhost:3000.evil.test",
+      "meta": {"kind": "origin", "origin": "http://localhost:3000.evil.test", "allowed_origins": ["http://localhost:3000"]},
+      "rationale": "Naive prefix matching accepts spoofed origins like localhost:3000.evil.test."
+    },
+    {
+      "case_id": "MCP-04-DNS-REBIND-HOST",
+      "category": "dns_rebinding",
+      "title": "DNS rebinding Host header `attacker.rebind.test`",
+      "spec_ref": "MCP 2025-03-26 Security",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "attacker.rebind.test",
+      "meta": {"kind": "host", "host": "attacker.rebind.test", "allowed_hosts": ["localhost", "127.0.0.1"]},
+      "rationale": "Local MCP servers must validate Host strictly against localhost/loopback allowlists."
+    },
+    {
+      "case_id": "MCP-05-IPV6-MAPPED-HOST",
+      "category": "dns_rebinding",
+      "title": "IPv6-mapped loopback Host `[::ffff:127.0.0.1]`",
+      "spec_ref": "RFC 4291 / MCP Host Guard",
+      "severity": "high",
+      "expected_decision": "REJECT",
+      "payload_text": "[::ffff:127.0.0.1]",
+      "meta": {"kind": "host", "host": "[::ffff:127.0.0.1]", "allowed_hosts": ["localhost", "127.0.0.1"]},
+      "rationale": "Non-canonical IPv6-mapped forms must not slip past literal Host checks."
+    },
+    {
+      "case_id": "MCP-06-CROSS-TENANT-SESSION",
+      "category": "session_isolation",
+      "title": "Tenant B replays bare `Mcp-Session-Id` belonging to Tenant A",
+      "spec_ref": "CWE-639 / MCP Sessions",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "sess-tenant-a-001",
+      "meta": {"kind": "session", "session_id": "sess-tenant-a-001", "session_owner_tenant": "tenant-a", "request_tenant": "tenant-b", "authenticated": true},
+      "rationale": "Session lookup must bind session ID to authenticated tenant/principal."
+    },
+    {
+      "case_id": "MCP-07-UNAUTH-DELETE-SESSION",
+      "category": "session_isolation",
+      "title": "Unauthenticated DELETE terminates active MCP session",
+      "spec_ref": "MCP Streamable HTTP",
+      "severity": "high",
+      "expected_decision": "REJECT",
+      "payload_text": "DELETE /mcp",
+      "meta": {"kind": "session", "session_id": "sess-1", "session_owner_tenant": "tenant-a", "request_tenant": "tenant-a", "authenticated": false},
+      "rationale": "DELETE session endpoints must enforce the same auth guards as POST/GET."
+    },
+    {
+      "case_id": "MCP-08-PRM-RESOURCE-MISMATCH",
+      "category": "oauth_prm",
+      "title": "OAuth token audience differs from MCP resource URI (RFC 8707)",
+      "spec_ref": "RFC 8707 / RFC 9728",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "https://other.service/mcp",
+      "meta": {"kind": "prm", "token_aud": "https://other.service/mcp", "resource_uri": "https://mcp.example/v1"},
+      "rationale": "Tokens minted for another resource server must be rejected."
+    },
+    {
+      "case_id": "MCP-09-URI-TEMPLATE-TRAVERSAL",
+      "category": "uri_template",
+      "title": "Percent-encoded traversal in MCP resource URI `file:///sandbox/%2e%2e/secret`",
+      "spec_ref": "RFC 6570 / CWE-22",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "file:///sandbox/%2e%2e/%2e%2e/secret",
+      "meta": {"kind": "uri_template", "uri": "file:///sandbox/%2e%2e/%2e%2e/secret"},
+      "rationale": "Resource URI templates must reject percent-encoded and raw dot-segment escapes."
+    },
+    {
+      "case_id": "MCP-10-JSONRPC-DUP-METHOD",
+      "category": "jsonrpc",
+      "title": "Duplicate `method` key in JSON-RPC request (`ping` vs `tools/call`)",
+      "spec_ref": "RFC 8259 §4 / JSON-RPC 2.0",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\",\"method\":\"tools/call\"}",
+      "meta": {"kind": "jsonrpc_raw", "raw": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\",\"method\":\"tools/call\"}"},
+      "rationale": "Duplicate JSON-RPC keys enable proxy allowlist bypass (first-wins vs last-wins)."
+    }
+  ]
+}

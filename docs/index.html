@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CatDog v5.6.3 — Security Breaks at the Seam</title>
+  <style>
+    /* ========================================================================
+       CatDog Design Tokens (Synced with tokens.css)
+       ======================================================================== */
+    :root,
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg-canvas: #090B0E;
+      --bg-subtle: #0D1117;
+      --bg-surface: #11161F;
+      --bg-elevated: #171D28;
+      --bg-hover: #1D2533;
+      --bg-code: #0B0E14;
+      --bg-terminal: #06080B;
+      --border-subtle: #1C2330;
+      --border-default: #263042;
+      --border-strong: #37455E;
+      --seam-line: #F8FAFC;
+      --grid-dot: rgba(148, 163, 184, 0.14);
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #8596AD;
+      --text-inverse: #090B0E;
+      --amber-500: #F59E0B;
+      --amber-ink: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.12);
+      --amber-border: rgba(245, 158, 11, 0.36);
+      --cyan-400: #22D3EE;
+      --cyan-ink: #22D3EE;
+      --cyan-soft: rgba(34, 211, 238, 0.12);
+      --cyan-border: rgba(34, 211, 238, 0.36);
+      --proven-red: #EF4444;
+      --proven-ink: #F87171;
+      --proven-bg: rgba(239, 68, 68, 0.12);
+      --proven-border: rgba(239, 68, 68, 0.38);
+      --verified-green: #10B981;
+      --verified-ink: #34D399;
+      --verified-bg: rgba(16, 185, 129, 0.12);
+      --verified-border: rgba(16, 185, 129, 0.36);
+      --syn-kw: #F59E0B;
+      --syn-fn: #22D3EE;
+      --syn-str: #34D399;
+      --syn-num: #FBBF24;
+      --syn-comment: #8596AD;
+      --syn-danger: #F87171;
+      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55);
+      --logo-cat: #F59E0B;
+      --logo-dog: #22D3EE;
+      --logo-seam: #F8FAFC;
+      --logo-eye: #090B0E;
+    }
+
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg-canvas: #F8FAFC;
+      --bg-subtle: #F1F5F9;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #FFFFFF;
+      --bg-hover: #E2E8F0;
+      --bg-code: #F1F5F9;
+      --bg-terminal: #0B111C;
+      --border-subtle: #E2E8F0;
+      --border-default: #CBD5E1;
+      --border-strong: #94A3B8;
+      --seam-line: #0F172A;
+      --grid-dot: rgba(15, 23, 42, 0.10);
+      --text-primary: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #526075;
+      --text-inverse: #F8FAFC;
+      --amber-500: #D97706;
+      --amber-ink: #B45309;
+      --amber-soft: rgba(217, 119, 6, 0.10);
+      --amber-border: rgba(180, 83, 9, 0.34);
+      --cyan-400: #0891B2;
+      --cyan-ink: #0E7490;
+      --cyan-soft: rgba(8, 145, 178, 0.10);
+      --cyan-border: rgba(14, 116, 144, 0.34);
+      --proven-red: #DC2626;
+      --proven-ink: #B91C1C;
+      --proven-bg: rgba(220, 38, 38, 0.08);
+      --proven-border: rgba(185, 28, 28, 0.30);
+      --verified-green: #059669;
+      --verified-ink: #047857;
+      --verified-bg: rgba(5, 150, 105, 0.09);
+      --verified-border: rgba(4, 120, 87, 0.30);
+      --syn-kw: #B45309;
+      --syn-fn: #0E7490;
+      --syn-str: #047857;
+      --syn-num: #9A3412;
+      --syn-comment: #526075;
+      --syn-danger: #B91C1C;
+      --shadow-md: 0 12px 28px rgba(15, 23, 42, 0.09);
+      --logo-cat: #D97706;
+      --logo-dog: #0891B2;
+      --logo-seam: #0F172A;
+      --logo-eye: #F8FAFC;
+    }
+
+    :root {
+      --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+      --max-w-page: 1200px;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 8px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; }
+    code, pre { font-family: var(--font-mono); }
+
+    /* Top Polarity Seam Strip */
+    .top-polarity-bar {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--amber-500) 0%, var(--amber-500) 49.4%, var(--seam-line) 50%, var(--cyan-400) 50.6%, var(--cyan-400) 100%);
+    }
+
+    /* Sticky Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 60px;
+      background: color-mix(in srgb, var(--bg-canvas) 88%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .header-inner {
+      max-width: var(--max-w-page);
+      margin: 0 auto;
+      height: 100%;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+    }
+    .brand-wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .brand-seam-glyph {
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .nav-links a:hover { color: var(--text-primary); }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+    .btn:hover { border-color: var(--border-strong); background: var(--bg-hover); }
+    .btn-primary {
+      background: var(--text-primary);
+      color: var(--text-inverse);
+      border-color: var(--text-primary);
+    }
+    .btn-primary:hover {
+      opacity: 0.9;
+      background: var(--text-primary);
+    }
+    .btn-mono {
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .theme-toggle {
+      padding: 7px 11px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .theme-toggle:hover { color: var(--text-primary); }
+
+    /* Containers & Sections */
+    .container {
+      max-width: var(--max-w-page);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    section {
+      padding: 76px 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .section-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .eyebrow-dot-a, .eyebrow-dot-b {
+      width: 6px;
+      height: 6px;
+      border-radius: 1px;
+      display: inline-block;
+    }
+    .eyebrow-dot-a { background: var(--amber-500); }
+    .eyebrow-dot-b { background: var(--cyan-400); }
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      margin: 0;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+    h2 { font-size: clamp(26px, 3vw, 34px); margin-bottom: 12px; }
+    .section-lead {
+      color: var(--text-secondary);
+      max-width: 66ch;
+      margin: 0 0 36px;
+      font-size: 15.5px;
+    }
+
+    /* Hero Section */
+    .hero {
+      padding: 64px 0 56px;
+      background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 44px;
+      align-items: center;
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 10px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+    .hero-pill strong { color: var(--amber-ink); }
+    .hero h1 {
+      font-size: clamp(38px, 5vw, 56px);
+      line-height: 1.06;
+      letter-spacing: -0.035em;
+      margin-bottom: 18px;
+    }
+    .split-word-a { color: var(--amber-ink); }
+    .split-word-b { color: var(--cyan-ink); }
+    .hero-sub {
+      font-size: 16.5px;
+      color: var(--text-secondary);
+      max-width: 54ch;
+      margin: 0 0 26px;
+      line-height: 1.62;
+    }
+
+    /* Quickstart Command Switcher */
+    .quickstart-box {
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      overflow: hidden;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow-md);
+    }
+    .qs-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      padding: 0 8px;
+      gap: 2px;
+    }
+    .qs-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: color 120ms ease, border-color 120ms ease;
+    }
+    .qs-tab:hover { color: var(--text-primary); }
+    .qs-tab[aria-selected="true"] {
+      color: var(--text-primary);
+      border-bottom-color: var(--cyan-ink);
+    }
+    .qs-cmd-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      background: var(--bg-code);
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+    .qs-cmd-text {
+      overflow-x: auto;
+      white-space: nowrap;
+      color: var(--text-primary);
+    }
+    .qs-prompt { color: var(--amber-ink); margin-right: 8px; user-select: none; }
+    .copy-btn {
+      flex-shrink: 0;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .copy-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    .copy-btn.copied {
+      color: var(--verified-ink);
+      border-color: var(--verified-border);
+      background: var(--verified-bg);
+    }
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* Hero Schematic Card */
+    .schematic-card {
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      background: var(--bg-subtle);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      position: relative;
+    }
+    .schematic-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+    .schematic-dots { display: inline-flex; gap: 6px; align-items: center; }
+    .schematic-body { padding: 18px; }
+    .input-wire {
+      background: var(--bg-code);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+    .wire-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      display: block;
+      margin-bottom: 3px;
+    }
+    .hero-split {
+      display: grid;
+      grid-template-columns: 1fr 28px 1fr;
+      gap: 8px;
+      align-items: stretch;
+      margin-bottom: 14px;
+    }
+    .head-pane {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .head-pane.side-a { border-top: 3px solid var(--amber-500); border-color: var(--amber-border); border-top-color: var(--amber-500); }
+    .head-pane.side-b { border-top: 3px solid var(--cyan-400); border-color: var(--cyan-border); border-top-color: var(--cyan-400); }
+    .head-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    .side-a .head-title { color: var(--amber-ink); }
+    .side-b .head-title { color: var(--cyan-ink); }
+    .head-trace {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      margin: 0;
+    }
+    .verdict-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      width: fit-content;
+    }
+    .verdict-safe {
+      color: var(--verified-ink);
+      background: var(--verified-bg);
+      border: 1px solid var(--verified-border);
+    }
+    .verdict-danger {
+      color: var(--proven-ink);
+      background: var(--proven-bg);
+      border: 1px solid var(--proven-border);
+    }
+    .verdict-advisory {
+      color: var(--amber-ink);
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+    }
+    .seam-divider-col {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .proven-banner {
+      border: 1px solid var(--proven-border);
+      background: var(--proven-bg);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+    .proven-banner strong {
+      color: var(--proven-ink);
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+    .proven-banner span { color: var(--text-primary); }
+
+    /* Telemetry Strip */
+    .metrics-strip {
+      margin-top: 48px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      overflow: hidden;
+    }
+    .metric-cell {
+      padding: 18px 20px;
+      border-right: 1px solid var(--border-subtle);
+    }
+    .metric-cell:last-child { border-right: none; }
+    .metric-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+    .metric-cell:nth-child(1) .metric-value { color: var(--text-primary); }
+    .metric-cell:nth-child(2) .metric-value { color: var(--amber-ink); }
+    .metric-cell:nth-child(3) .metric-value { color: var(--cyan-ink); }
+    .metric-cell:nth-child(4) .metric-value { color: var(--verified-ink); }
+    .metric-label {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Interactive Why Seams Break Inspector */
+    .seam-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .seam-tab-btn {
+      padding: 10px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 120ms ease;
+    }
+    .seam-tab-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    .seam-tab-btn[aria-selected="true"] {
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+      border-color: var(--cyan-ink);
+      box-shadow: inset 0 -2px 0 var(--cyan-ink);
+    }
+    .seam-tab-layer {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+    }
+
+    .seam-workbench {
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+    .workbench-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .wb-payload {
+      color: var(--text-primary);
+      background: var(--bg-code);
+      border: 1px solid var(--border-subtle);
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+    }
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 172px minmax(0, 1fr);
+      gap: 0;
+    }
+    .wb-pane {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .wb-pane.pane-a { border-top: 3px solid var(--amber-500); }
+    .wb-pane.pane-b { border-top: 3px solid var(--cyan-400); }
+    .wb-pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .wb-role {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .pane-a .wb-role { color: var(--amber-ink); }
+    .pane-b .wb-role { color: var(--cyan-ink); }
+    .wb-file {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .code-well {
+      margin: 0;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-code);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      line-height: 1.62;
+      overflow-x: auto;
+      color: var(--text-primary);
+      flex: 1;
+    }
+    .kw { color: var(--syn-kw); }
+    .fn { color: var(--syn-fn); }
+    .str { color: var(--syn-str); }
+    .cm { color: var(--syn-comment); }
+    .dg { color: var(--syn-danger); font-weight: 600; }
+
+    .wb-seam-col {
+      border-left: 1px dashed var(--border-default);
+      border-right: 1px dashed var(--border-default);
+      background: var(--bg-canvas);
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 12px;
+    }
+    .seam-badge-v {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--text-primary);
+      padding: 4px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      background: var(--bg-surface);
+    }
+    .seam-reason {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+    .seam-detector {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--amber-ink);
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      border-radius: 3px;
+      padding: 4px 7px;
+      word-break: break-word;
+    }
+    .wb-footer {
+      border-top: 1px solid var(--proven-border);
+      background: var(--proven-bg);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .wb-witness-text {
+      font-size: 13.5px;
+      color: var(--text-primary);
+      max-width: 72ch;
+    }
+    .wb-witness-text strong {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.06em;
+      color: var(--proven-ink);
+      margin-right: 8px;
+    }
+    .wb-cmd {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-code);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+    }
+
+    /* Architecture 6-Card Grid */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .arch-card {
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .arch-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .arch-num {
+      color: var(--cyan-ink);
+      font-weight: 700;
+    }
+    .arch-card:nth-child(odd) .arch-num { color: var(--amber-ink); }
+    .arch-card h3 { font-size: 17px; }
+    .arch-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+      flex: 1;
+    }
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 6px;
+    }
+    .micro-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    /* Conformance Suites Grid */
+    .suites-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .suite-card {
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .suite-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .suite-layer {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 3px;
+      background: var(--cyan-soft);
+      color: var(--cyan-ink);
+      border: 1px solid var(--cyan-border);
+    }
+    .suite-cases {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      color: var(--verified-ink);
+      font-weight: 600;
+    }
+    .suite-id {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .suite-title {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.48;
+      flex: 1;
+    }
+    .suite-refs {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 8px;
+    }
+
+    /* Terminal + SARIF PR Gate Showcase */
+    .ci-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+    .term-window {
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      background: var(--bg-terminal);
+      color: #E2E8F0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .term-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #11161F;
+      border-bottom: 1px solid #263042;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #94A3B8;
+    }
+    .term-pre {
+      margin: 0;
+      padding: 16px;
+      font-size: 12px;
+      line-height: 1.65;
+      overflow-x: auto;
+      flex: 1;
+      color: #E2E8F0;
+    }
+    .t-dim { color: #8596AD; }
+    .t-amber { color: #F59E0B; }
+    .t-cyan { color: #22D3EE; }
+    .t-green { color: #34D399; }
+    .t-red { color: #F87171; }
+
+    .gate-card {
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .gate-tabs {
+      display: flex;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 10px;
+    }
+    .gate-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .gate-tab[aria-selected="true"] {
+      color: var(--text-primary);
+      border-bottom-color: var(--amber-ink);
+    }
+    .gate-panel { padding: 18px; flex: 1; }
+    .gate-panel[hidden] { display: none; }
+    .pr-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .pr-title {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .pr-section-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      margin: 12px 0 8px;
+      display: block;
+    }
+    .pr-row {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: var(--bg-subtle);
+      font-size: 12.5px;
+    }
+    .pr-row.blocking { border-left: 3px solid var(--proven-red); }
+    .pr-row.advisory { border-left: 3px solid var(--amber-500); }
+    .pr-row code { font-size: 11.5px; color: var(--cyan-ink); }
+
+    /* Brand Kit & Logo Gallery */
+    .svg-showcase-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .svg-tile {
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .svg-stage {
+      height: 116px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .stage-dark { background: #090B0E; color: #F8FAFC; }
+    .stage-light { background: #F8FAFC; color: #0F172A; }
+    .svg-caption {
+      padding: 10px 12px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .raster-gallery {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .concept-card {
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .concept-card.selected {
+      border-color: var(--amber-border);
+      box-shadow: 0 0 0 1px var(--amber-border);
+    }
+    .concept-img-wrap {
+      aspect-ratio: 1 / 1;
+      background: #0B0D10;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .concept-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .concept-meta { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+    .concept-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      width: fit-content;
+      padding: 2px 7px;
+      border-radius: 3px;
+    }
+    .concept-meta h3 { font-size: 15.5px; }
+    .concept-meta p { margin: 0; font-size: 13px; color: var(--text-secondary); }
+
+    /* Footer */
+    .site-footer {
+      padding: 36px 0;
+      background: var(--bg-subtle);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; font-family: var(--font-mono); font-size: 12px; }
+    .footer-links a:hover { color: var(--text-primary); }
+
+    @media (max-width: 980px) {
+      .hero-grid, .ci-grid { grid-template-columns: 1fr; }
+      .workbench-grid { grid-template-columns: 1fr; }
+      .wb-seam-col { border-left: none; border-right: none; border-top: 1px dashed var(--border-default); border-bottom: 1px dashed var(--border-default); }
+      .arch-grid, .suites-grid, .raster-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .svg-showcase-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metrics-strip { grid-template-columns: repeat(2, 1fr); }
+      .metric-cell:nth-child(2) { border-right: none; }
+      .metric-cell:nth-child(1), .metric-cell:nth-child(2) { border-bottom: 1px solid var(--border-subtle); }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 620px) {
+      .arch-grid, .suites-grid, .raster-gallery, .svg-showcase-grid, .metrics-strip { grid-template-columns: 1fr; }
+      .hero-split { grid-template-columns: 1fr; }
+      .seam-divider-col { transform: rotate(90deg); height: 22px; }
+      .metric-cell { border-right: none; border-bottom: 1px solid var(--border-subtle); }
+      .metric-cell:last-child { border-bottom: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-polarity-bar" aria-hidden="true"></div>
+
+  <!-- Sticky Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-link" href="#top" aria-label="CatDog Home">
+        <svg viewBox="0 0 64 64" width="30" height="30" fill="none" aria-hidden="true">
+          <path d="M29.8 16.5 L20.4 8.0 L19.8 17.6 L14.4 12.6 L15.4 20.2 L10.8 24.4 L10.2 28.6 L7.6 32.0 L9.6 32.8 L8.8 35.6 L12.4 39.2 L19.4 39.4 L15.4 47.6 L29.8 57.6 V47.5 H26.4 V35.5 H33.2 V31.9 H29.8 Z" fill="var(--logo-cat)"/>
+          <polygon points="14.5,26.6 21,26 18.8,29.6 15,29" fill="var(--logo-eye)"/>
+          <path d="M34.2 16.5 L42.4 5.2 L42.8 16.4 L47.6 9.4 L47.2 18.8 L51.8 22.8 L53.2 26.8 L61.6 32.4 L57.4 38.4 L46.2 39.4 L49.0 47.6 L34.2 57.6 V43.3 H30.8 V39.7 H37.6 V27.7 H34.2 Z" fill="var(--logo-dog)"/>
+          <polygon points="43.2,25.8 49.5,26.8 48.2,29.3 44.8,28.8" fill="var(--logo-eye)"/>
+          <path d="M32.0 16.5 V29.8 H35.4 V37.6 H28.6 V45.4 H32.0 V58.0" stroke="var(--logo-seam)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+        </svg>
+        <span class="brand-wordmark">
+          <span>cat</span>
+          <span class="brand-seam-glyph" aria-hidden="true">
+            <svg viewBox="0 0 12 42" width="9" height="24" fill="none">
+              <path d="M4.8 1 V15.0 H7.8 V21.4 H1.8 V29.8 H4.8 V41" stroke="var(--amber-500)" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter"/>
+              <path d="M7.2 1 V12.6 H10.2 V23.8 H4.2 V32.2 H7.2 V41" stroke="var(--cyan-400)" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter"/>
+            </svg>
+          </span>
+          <span>dog</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#seams">Why Seams Break</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#suites">Suites</a>
+        <a href="#ci-gate">CLI &amp; PR Gate</a>
+        <a href="#brand">Brand Kit</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-mono" href="docs.html">Docs</a>
+        <a class="btn btn-mono" href="disclosure.html">Disclosure</a>
+        <a class="btn btn-mono" href="https://github.com/steph4n-gh/catdog" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <button id="themeToggle" class="btn theme-toggle" type="button" aria-label="Toggle color theme">LIGHT</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="hero-pill">
+              <strong>v5.6.3</strong>
+              <span>·</span>
+              <span>MIT LICENSE</span>
+              <span>·</span>
+              <span>RUST + PYTHON + Z3</span>
+            </div>
+            <h1>Security breaks at the <span class="split-word-a">se</span><span class="split-word-b">am</span>.</h1>
+            <p class="hero-sub">
+              CatDog checks whether components agree on how to interpret the same input.
+              Run versioned conformance suites, compare implementations, and review static candidates
+              with explicit evidence and coverage reporting.
+            </p>
+
+            <div class="quickstart-box">
+              <div class="qs-tabs" role="tablist" aria-label="Quickstart commands">
+                <button class="qs-tab" role="tab" aria-selected="true" data-qs="init">init</button>
+                <button class="qs-tab" role="tab" aria-selected="false" data-qs="verify">verify</button>
+                <button class="qs-tab" role="tab" aria-selected="false" data-qs="audit">audit</button>
+                <button class="qs-tab" role="tab" aria-selected="false" data-qs="ci">ci gate</button>
+              </div>
+              <div class="qs-cmd-row">
+                <div class="qs-cmd-text"><span class="qs-prompt">$</span><code id="qsCmd">catdog init . --write-workflow</code></div>
+                <button id="qsCopy" class="copy-btn" type="button">Copy</button>
+              </div>
+            </div>
+
+            <div class="hero-ctas">
+              <a class="btn btn-primary" href="docs.html">Run your first conformance check →</a>
+              <a class="btn" href="#seams">Inspect Seam Splits ↓</a>
+            </div>
+          </div>
+
+          <!-- Dual-Head Hero Diagram -->
+          <div class="schematic-card" aria-label="Decider vs Executor seam divergence diagram">
+            <div class="schematic-header">
+              <span class="schematic-dots">
+                <span class="eyebrow-dot-a"></span>
+                <span class="eyebrow-dot-b"></span>
+                <span>SEAM ORACLE · ILLUSTRATIVE EXAMPLE</span>
+              </span>
+              <span>L1–L5</span>
+            </div>
+            <div class="schematic-body">
+              <div class="input-wire">
+                <span class="wire-label">SHARED INPUT BYTES</span>
+                GET /public/%2e%2e/admin HTTP/1.1
+              </div>
+
+              <div class="hero-split">
+                <div class="head-pane side-a">
+                  <div>
+                    <div class="head-title">SIDE A · DECIDER</div>
+                    <p class="head-trace">
+                      raw_path = "/public/%2e%2e/admin"<br/>
+                      starts_with("/public/") → true<br/>
+                      policy = public_read
+                    </p>
+                  </div>
+                  <span class="verdict-chip verdict-safe">ALLOW · SAFE</span>
+                </div>
+
+                <div class="seam-divider-col" aria-hidden="true">
+                  <svg viewBox="0 0 24 128" width="22" height="118" fill="none">
+                    <path d="M12 4 V42 H18 V68 H6 V94 H12 V124" stroke="var(--seam-line)" stroke-width="2" stroke-linecap="square"/>
+                    <path d="M7 4 H17 M7 124 H17" stroke="var(--text-muted)" stroke-width="1.4"/>
+                  </svg>
+                </div>
+
+                <div class="head-pane side-b">
+                  <div>
+                    <div class="head-title">SIDE B · EXECUTOR</div>
+                    <p class="head-trace">
+                      percent_decode("%2e%2e") → ".."<br/>
+                      path.clean() → "/admin"<br/>
+                      handler = AdminHandler()
+                    </p>
+                  </div>
+                  <span class="verdict-chip verdict-danger">EXEC · BYPASS</span>
+                </div>
+              </div>
+
+              <div class="proven-banner">
+                <strong>REPRODUCED DIVERGENCE · BLOCKING CI EVIDENCE</strong>
+                <span>Two valid parsers. One unintended action. Witness recorded and emitted as SARIF 2.1.0.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Engineering Metrics Strip -->
+        <div class="metrics-strip" aria-label="CatDog v5.6.3 engineering capabilities">
+          <div class="metric-cell">
+            <div class="metric-value">6 Suites · 62 Cases</div>
+            <div class="metric-label">Versioned L1 Edge through L5 WASI &amp; MCP conformance checks</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-value">7 Language Families</div>
+            <div class="metric-label">26 structural rules, def-use tracking, parity graph &amp; Z3 route/policy checks</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-value">Direct HTTP &amp; MCP</div>
+            <div class="metric-label">Raw-socket HTTP/1.1, proxy-vs-backend diff, MCP stdio/HTTP auditor &amp; replays</div>
+          </div>
+          <div class="metric-cell">
+            <div class="metric-value">SARIF 2.1.0 · 21 MCP</div>
+            <div class="metric-label">CI gates with explicit evidence + confined JSON-RPC 2.0 agent server</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive "Why Seams Break" Split-Pane Inspector -->
+    <section id="seams">
+      <div class="container">
+        <div class="section-eyebrow">
+          <span class="eyebrow-dot-a"></span>
+          <span class="eyebrow-dot-b"></span>
+          <span>INTERACTIVE SEAM INSPECTOR · ILLUSTRATIVE EXAMPLE</span>
+        </div>
+        <h2>Why seams break when both sides look safe</h2>
+        <p class="section-lead">
+          Illustrative examples of common boundary classes. Each component can pass isolated unit tests,
+          yet the composed Decider-to-Executor seam disagrees on the same bytes.
+        </p>
+
+        <div class="seam-tabs" role="tablist" aria-label="Seam failure classes">
+          <button class="seam-tab-btn" role="tab" aria-selected="true" data-seam="proxy">
+            <span>01 · Proxy vs App Path Normalization</span>
+            <span class="seam-tab-layer">L1 EDGE</span>
+          </button>
+          <button class="seam-tab-btn" role="tab" aria-selected="false" data-seam="jwt">
+            <span>02 · JWT Middleware vs Verifier Defaults</span>
+            <span class="seam-tab-layer">L2 AUTHN</span>
+          </button>
+          <button class="seam-tab-btn" role="tab" aria-selected="false" data-seam="tar">
+            <span>03 · Archive Extract vs Symlink Confinement</span>
+            <span class="seam-tab-layer">L4/L5 SANDBOX</span>
+          </button>
+        </div>
+
+        <div class="seam-workbench" id="seamWorkbench">
+          <div class="workbench-bar">
+            <span style="color:var(--text-muted)">ILLUSTRATIVE EXAMPLE · INPUT WITNESS</span>
+            <code class="wb-payload" id="wbPayload">GET /public/%2e%2e/admin HTTP/1.1</code>
+          </div>
+
+          <div class="workbench-grid">
+            <div class="wb-pane pane-a">
+              <div class="wb-pane-head">
+                <span class="wb-role" id="wbRoleA">SIDE A · EDGE PROXY (DECIDER)</span>
+                <span class="verdict-chip verdict-safe" id="wbVerdictA">LOOKS SAFE · ALLOW</span>
+              </div>
+              <span class="wb-file" id="wbFileA">gateway/auth_middleware.go</span>
+              <pre class="code-well" id="wbCodeA"></pre>
+            </div>
+
+            <div class="wb-seam-col">
+              <span class="seam-badge-v">SEAM SPLIT</span>
+              <svg viewBox="0 0 28 84" width="26" height="78" fill="none" aria-hidden="true">
+                <path d="M14 2 V26 H21 V46 H7 V66 H14 V82" stroke="var(--seam-line)" stroke-width="2" stroke-linecap="square"/>
+                <circle cx="14" cy="2" r="2.5" fill="var(--amber-500)"/>
+                <circle cx="14" cy="82" r="2.5" fill="var(--cyan-400)"/>
+              </svg>
+              <div class="seam-reason" id="wbSeamReason"></div>
+              <div class="seam-detector" id="wbDetector"></div>
+            </div>
+
+            <div class="wb-pane pane-b">
+              <div class="wb-pane-head">
+                <span class="wb-role" id="wbRoleB">SIDE B · UPSTREAM ROUTER (EXECUTOR)</span>
+                <span class="verdict-chip verdict-danger" id="wbVerdictB">LOOKS SAFE · EXECUTES</span>
+              </div>
+              <span class="wb-file" id="wbFileB">api/router.py</span>
+              <pre class="code-well" id="wbCodeB"></pre>
+            </div>
+          </div>
+
+          <div class="wb-footer">
+            <div class="wb-witness-text">
+              <strong>ILLUSTRATIVE BOUNDARY SPLIT</strong>
+              <span id="wbWitness"></span>
+            </div>
+            <code class="wb-cmd" id="wbCmd"></code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6-Module Architecture Strip -->
+    <section id="architecture">
+      <div class="container">
+        <div class="section-eyebrow">
+          <span class="eyebrow-dot-a"></span>
+          <span class="eyebrow-dot-b"></span>
+          <span>SYSTEM ARCHITECTURE · v5.6.3</span>
+        </div>
+        <h2>Static cartography paired with runtime checks</h2>
+        <p class="section-lead">
+          Six composable engines share one schema (<code>seams.json</code>, persistent NDJSON, and SARIF 2.1.0).
+          Static analysis locates candidate seams; SMT, direct HTTP/MCP drivers, coverage fuzzing, and stateful checks evaluate concrete inputs.
+        </p>
+
+        <div class="arch-grid">
+          <article class="arch-card">
+            <div class="arch-top"><span class="arch-num">01 / STATIC AST + DEF-USE</span><span>crates/catdog-cartographer</span></div>
+            <h3>Rust Seam Cartographer</h3>
+            <p>
+              Parallel Tree-sitter AST scanning across Go, Rust, Python, TypeScript/JS/TSX,
+              C, C++, and Java. Pairs intra-function def-use tracking (<code>defuse.rs</code>) and 26 general rules
+              with an import/receiver-aware 4-hop Sink-to-Guard Parity Graph and Trust-Boundary Surface Map.
+            </p>
+            <div class="tag-row">
+              <span class="micro-tag">7 languages</span>
+              <span class="micro-tag">def-use + parity</span>
+              <span class="micro-tag">catdog surface</span>
+            </div>
+          </article>
+
+          <article class="arch-card">
+            <div class="arch-top"><span class="arch-num">02 / FORMAL SMT + TRIAGE</span><span>catdog/route_diff.py · z3_seams.py</span></div>
+            <h3>Z3 Route/Policy Diff &amp; UNSAT Pruner</h3>
+            <p>
+              Checks equivalence within the modeled rules or emits concrete counterexamples between Nginx, Caddy, K8s Ingress configs,
+              app routes, and RBAC/ABAC policies (<code>catdog route-diff</code>). Also prunes explicit
+              <code>UNSAT_SAFE</code> static obligations while Stage-2 triage demotes tested and documented non-guarantees.
+            </p>
+            <div class="tag-row">
+              <span class="micro-tag">catdog route-diff</span>
+              <span class="micro-tag">UNSAT prune</span>
+              <span class="micro-tag">doc-intent triage</span>
+            </div>
+          </article>
+
+          <article class="arch-card">
+            <div class="arch-top"><span class="arch-num">03 / DIRECT HTTP &amp; MCP CHECKS</span><span>catdog/http_driver.py · mcp_auditor.py · replay.py</span></div>
+            <h3>Live HTTP, MCP Auditor &amp; Replays</h3>
+            <p>
+              Sends raw TCP/TLS HTTP/1.1 bytes (single-endpoint or proxy-vs-backend diff), audits live stdio &amp; HTTP/SSE
+              MCP servers (<code>catdog mcp-audit</code>), and exports standalone zero-dependency
+              <code>replay_*.py</code> / <code>replay_*.sh</code> reproducers (<code>catdog replay</code>).
+            </p>
+            <div class="tag-row">
+              <span class="micro-tag">--http / --proxy</span>
+              <span class="micro-tag">catdog mcp-audit</span>
+              <span class="micro-tag">catdog replay</span>
+            </div>
+          </article>
+
+          <article class="arch-card">
+            <div class="arch-top"><span class="arch-num">04 / COVERAGE FUZZING</span><span>catdog/compose.py · fuzz.py · coverage_fuzz.py</span></div>
+            <h3>Composed Bus &amp; Coverage Fuzzer</h3>
+            <p>
+              Drives 2..N persistent NDJSON workers (optionally in <code>--network=none</code> OCI containers)
+              with Python <code>sys.monitoring</code>/<code>settrace</code> line-transition edge coverage, black-box behavioral
+              feedback, multi-op Rust mutations across 9 formats, persistent <code>--corpus-dir</code>, and witness shrinking.
+            </p>
+            <div class="tag-row">
+              <span class="micro-tag">edge coverage</span>
+              <span class="micro-tag">multi-op mutators</span>
+              <span class="micro-tag">persistent corpus</span>
+            </div>
+          </article>
+
+          <article class="arch-card">
+            <div class="arch-top"><span class="arch-num">05 / CONCURRENCY</span><span>catdog/stateful.py</span></div>
+            <h3>Stateful &amp; TOCTOU Oracle</h3>
+            <p>
+              Verifies multi-step <code>tenant_isolation</code>, <code>order_invariance</code>, <code>monotonic_deny</code>, and <code>idempotency</code>
+              properties, synchronized <code>threading.Barrier</code> races, and live filesystem symlink-swap TOCTOU checks.
+            </p>
+            <div class="tag-row">
+              <span class="micro-tag">O_NOFOLLOW</span>
+              <span class="micro-tag">Barrier races</span>
+              <span class="micro-tag">catdog stateful</span>
+            </div>
+          </article>
+
+          <article class="arch-card">
+            <div class="arch-top"><span class="arch-num">06 / CI &amp; AGENTS</span><span>catdog/ci_gate.py · mcp_server.py</span></div>
+            <h3>CI Gates with Explicit Evidence &amp; MCP Server</h3>
+            <p>
+              Diff-aware PR gating keeps static candidates advisory by default while configured dynamic checks block on behavioral failures
+              or execution errors, writing SARIF 2.1.0 and <code>PR_COMMENT.md</code> when output paths are configured.
+              Ships a SHA-256 prebuilt binary installer and no-SDK <code>catdog-mcp</code> server with 21 confined tools.
+            </p>
+            <div class="tag-row">
+              <span class="micro-tag">SARIF 2.1.0</span>
+              <span class="micro-tag">21 MCP tools</span>
+              <span class="micro-tag">prebuilt CI</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 Public Conformance Suites -->
+    <section id="suites">
+      <div class="container">
+        <div class="section-eyebrow">
+          <span class="eyebrow-dot-a"></span>
+          <span class="eyebrow-dot-b"></span>
+          <span>PUBLIC CONFORMANCE SUITES · catdog verify</span>
+        </div>
+        <h2>Six versioned suites across L1–L5 trust boundaries</h2>
+        <p class="section-lead">
+          Run any suite with <code>--self-check</code> to validate reference evaluators, pass <code>--http</code> for
+          direct HTTP/1.1 cases, or attach <code>--target-cmd</code> to score your own proxy, verifier, archive extractor, sandbox, or MCP server in CI.
+        </p>
+
+        <div class="suites-grid">
+          <div class="suite-card">
+            <div class="suite-head"><span class="suite-layer">L1_EDGE</span><span class="suite-cases">12 cases</span></div>
+            <div class="suite-id">http-proxy-smuggling@1.0</div>
+            <div class="suite-title">HTTP/1.1 Proxy Smuggling &amp; URL Authority Canonicalization</div>
+            <div class="suite-refs">RFC 9112 · RFC 3986 · WHATWG URL</div>
+          </div>
+
+          <div class="suite-card">
+            <div class="suite-head"><span class="suite-layer">L2_AUTHN</span><span class="suite-cases">10 cases</span></div>
+            <div class="suite-id">oidc-saml-authn@1.0</div>
+            <div class="suite-title">OIDC, SAML 2.0, WebAuthn &amp; PKI Cryptographic Binding</div>
+            <div class="suite-refs">RFC 7519 · SAML 2.0 · WebAuthn L3 · X.690</div>
+          </div>
+
+          <div class="suite-card">
+            <div class="suite-head"><span class="suite-layer">L3_POLICY</span><span class="suite-cases">10 cases</span></div>
+            <div class="suite-id">rls-authz-metamorphic@1.0</div>
+            <div class="suite-title">Policy, RBAC/ReBAC &amp; Serialization Metamorphic AuthZ Invariants</div>
+            <div class="suite-refs">RFC 8259 · YAML 1.2 · Zanzibar / Cedar / Rego</div>
+          </div>
+
+          <div class="suite-card">
+            <div class="suite-head"><span class="suite-layer">L4_SUPPLY_CHAIN</span><span class="suite-cases">10 cases</span></div>
+            <div class="suite-id">oci-supply-chain@1.0</div>
+            <div class="suite-title">OCI Image / TAR Archive / Supply-Chain Admission Parity</div>
+            <div class="suite-refs">OCI Image v1.1 · POSIX PAX/USTAR · YAML 1.2</div>
+          </div>
+
+          <div class="suite-card">
+            <div class="suite-head"><span class="suite-layer">L5_SANDBOX_AI</span><span class="suite-cases">10 cases</span></div>
+            <div class="suite-id">wasi-sandbox@1.0</div>
+            <div class="suite-title">WASI / Preopen Filesystem Sandbox &amp; Read-Only Mount Confinement</div>
+            <div class="suite-refs">WASI preview1/preview2 · POSIX openat2 / O_NOFOLLOW</div>
+          </div>
+
+          <div class="suite-card">
+            <div class="suite-head"><span class="suite-layer">L5_SANDBOX_AI</span><span class="suite-cases">10 cases</span></div>
+            <div class="suite-id">mcp-server@1.0</div>
+            <div class="suite-title">Model Context Protocol (MCP) Origin, Host, Session &amp; PRM Boundary</div>
+            <div class="suite-refs">MCP 2025-03-26 · RFC 9728 · RFC 8707</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Terminal CLI + SARIF PR Gate Showcase -->
+    <section id="ci-gate">
+      <div class="container">
+        <div class="section-eyebrow">
+          <span class="eyebrow-dot-a"></span>
+          <span class="eyebrow-dot-b"></span>
+          <span>DEVELOPER WORKFLOW · CAPTURED SYNTHETIC RUN</span>
+        </div>
+        <h2>CI gates with explicit evidence</h2>
+        <p class="section-lead">
+          By default, static candidates are advisory. Configured dynamic checks block CI on behavioral failures
+          or execution errors. Without a dynamic target, CatDog reports advisory-only coverage. The generated GitHub
+          workflow uploads <code>catdog.sarif</code> to Code Scanning and writes <code>PR_COMMENT.md</code> as an artifact
+          (it does not auto-post PR comments).
+        </p>
+
+        <div class="ci-grid">
+          <div class="term-window">
+            <div class="term-bar">
+              <span>captured synthetic fixture — catdog v5.6.3</span>
+              <span>exit 1 (proven split blocked)</span>
+            </div>
+            <pre class="term-pre"><span class="t-amber">$</span> catdog init . --write-workflow
+<span class="t-dim">[catdog init] demo-edge | manifests=2 components=2 risk_edges=2</span>
+  recommended suites: <span class="t-cyan">http-proxy-smuggling, oidc-saml-authn</span>
+  stack yaml        : demo-edge/catdog-stack.yaml
+  discovery report  : demo-edge/STACK_DISCOVERY.md
+  ci workflow       : demo-edge/.github/workflows/catdog-ci.yml
+
+<span class="t-amber">$</span> catdog verify --suite http-proxy-smuggling@1.0 --self-check
+<span class="t-green">[catdog verify] http-proxy-smuggling@1.0 (self_check) -&gt; CONFORMANT 12/12 (100.0%) in 1ms</span>
+
+<span class="t-amber">$</span> catdog ci . --base-ref HEAD~1 --suite http-proxy-smuggling --target-cmd "python3 proxy_worker.py" --fail-on proven --out-dir runs/ci
+<span class="t-red">[catdog ci] BLOCKED (mode=enforced, fail_on=proven, dynamic_checks=12, z3_pruned=0)</span> | changed=1 <span class="t-red">proven=1</span> errors=0 <span class="t-amber">advisory=1</span> parity_neighborhood=0 elapsed=67ms
+  ci_gate_report_json : runs/ci/ci_gate_report.json
+  sarif               : runs/ci/catdog.sarif
+  pr_comment_md       : runs/ci/PR_COMMENT.md</pre>
+          </div>
+
+          <div class="gate-card">
+            <div class="gate-tabs" role="tablist" aria-label="CI output views">
+              <button class="gate-tab" role="tab" aria-selected="true" data-gate="pr">PR_COMMENT.md</button>
+              <button class="gate-tab" role="tab" aria-selected="false" data-gate="sarif">catdog.sarif</button>
+              <button class="gate-tab" role="tab" aria-selected="false" data-gate="mcp">catdog-mcp</button>
+            </div>
+
+            <div class="gate-panel" id="gate-pr">
+              <div class="pr-header">
+                <span class="pr-title">CatDog PR Gate — BLOCKED</span>
+                <span class="verdict-chip verdict-danger">BLOCKED · 1 PROVEN · 0 ERRORS</span>
+              </div>
+              <span class="pr-section-label" style="color:var(--proven-ink)">PROVEN DYNAMIC FINDINGS (BLOCKING: 1)</span>
+              <div class="pr-row blocking">
+                <strong>suite:http-proxy-smuggling / HTTP-10-PCT-DOTDOT-PATH</strong><br/>
+                Percent-encoded dot-segment traversal <code>/public/%2e%2e/admin</code> — expected <code>REJECT</code>, got <code>ACCEPT</code> (raw prefix <code>/public/</code> matched before <code>%2e%2e</code> decode).
+              </div>
+              <span class="pr-section-label" style="color:var(--amber-ink)">ADVISORY STATIC CANDIDATES (MANUAL REVIEW: 1)</span>
+              <div class="pr-row advisory">
+                <code>LEXICAL_PATH_WITHOUT_KERNEL_CONFINEMENT</code> · <code>gateway/files.go:9</code> (<code>ReadExport</code>) — Candidate lexical path check or untrusted join without kernel confinement (<code>O_NOFOLLOW</code>/<code>openat2</code>/<code>os.OpenRoot</code>).
+              </div>
+            </div>
+
+            <div class="gate-panel" id="gate-sarif" hidden>
+              <pre class="code-well" id="sarifSample" style="margin:0">{
+  <span class="str">"$schema"</span>: <span class="str">"https://json.schemastore.org/sarif-2.1.0.json"</span>,
+  <span class="str">"version"</span>: <span class="str">"2.1.0"</span>,
+  <span class="str">"runs"</span>: [{
+    <span class="str">"tool"</span>: {
+      <span class="str">"driver"</span>: {
+        <span class="str">"name"</span>: <span class="str">"CatDog"</span>,
+        <span class="str">"version"</span>: <span class="str">"5.6.3"</span>,
+        <span class="str">"informationUri"</span>: <span class="str">"https://github.com/steph4n-gh/catdog"</span>
+      }
+    },
+    <span class="str">"invocations"</span>: [{
+      <span class="str">"executionSuccessful"</span>: <span class="kw">true</span>,
+      <span class="str">"workingDirectory"</span>: { <span class="str">"uri"</span>: <span class="str">"file:///workspace/demo-edge"</span> }
+    }],
+    <span class="str">"results"</span>: [{
+      <span class="str">"ruleId"</span>: <span class="str">"CATDOG-PROVEN-SUITE:HTTP-PROXY-SMUGGLING"</span>,
+      <span class="str">"level"</span>: <span class="dg">"error"</span>,
+      <span class="str">"message"</span>: {
+        <span class="str">"text"</span>: <span class="str">"[PROVEN] Percent-encoded dot-segment traversal `/public/%2e%2e/admin`: expected REJECT, got ACCEPT (raw prefix /public/ matched before %2e%2e decode)"</span>
+      },
+      <span class="str">"locations"</span>: [{
+        <span class="str">"physicalLocation"</span>: {
+          <span class="str">"artifactLocation"</span>: { <span class="str">"uri"</span>: <span class="str">"catdog-stack.yaml"</span> },
+          <span class="str">"region"</span>: { <span class="str">"startLine"</span>: <span class="num">1</span> }
+        }
+      }],
+      <span class="str">"partialFingerprints"</span>: {
+        <span class="str">"primaryLocationLineHash"</span>: <span class="str">"9baef7df43218eb2152782d2928f1cb6"</span>
+      },
+      <span class="str">"properties"</span>: {
+        <span class="str">"catdog_tier"</span>: <span class="str">"proven"</span>,
+        <span class="str">"severity"</span>: <span class="str">"critical"</span>
+      }
+    }]
+  }]
+}</pre>
+            </div>
+
+            <div class="gate-panel" id="gate-mcp" hidden>
+              <pre class="code-well" style="margin:0"><span class="cm">// Register 21 CatDog tools via JSON-RPC 2.0 stdio (add "--allow-exec" for exec/live network tools)</span>
+{
+  <span class="str">"mcpServers"</span>: {
+    <span class="str">"catdog"</span>: {
+      <span class="str">"command"</span>: <span class="str">"catdog-mcp"</span>,
+      <span class="str">"args"</span>: [<span class="str">"--workspace-root"</span>, <span class="str">"/path/to/repo"</span>]
+    }
+  }
+}
+<span class="cm">// Tools: catdog_scan, catdog_parity, catdog_surface_map, catdog_live_check,</span>
+<span class="cm">// catdog_http_live_check, catdog_mcp_audit, catdog_route_diff, catdog_replay,</span>
+<span class="cm">// catdog_triage, catdog_diff, catdog_compose, catdog_fuzz, catdog_stateful,</span>
+<span class="cm">// catdog_verify_suite, catdog_init_stack, catdog_ci_gate, catdog_synth_harness,</span>
+<span class="cm">// catdog_mutate, catdog_falsify, catdog_audit, catdog_manifest_stack</span></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Brand System & Logo Direction Gallery -->
+    <section id="brand">
+      <div class="container">
+        <div class="section-eyebrow">
+          <span class="eyebrow-dot-a"></span>
+          <span class="eyebrow-dot-b"></span>
+          <span>BRAND IDENTITY &amp; LOGO SYSTEM</span>
+        </div>
+        <h2>Vector mark suite</h2>
+        <p class="section-lead">
+          Hand-coded integer-grid SVGs derived from the geometric split-seam mark across dark, light, monochrome,
+          and horizontal lockup variants.
+        </p>
+
+        <!-- Scalable SVG Variants -->
+        <div class="svg-showcase-grid">
+          <div class="svg-tile">
+            <div class="svg-stage stage-dark">
+              <svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+                <path d="M29.8 16.5 L20.4 8.0 L19.8 17.6 L14.4 12.6 L15.4 20.2 L10.8 24.4 L10.2 28.6 L7.6 32.0 L9.6 32.8 L8.8 35.6 L12.4 39.2 L19.4 39.4 L15.4 47.6 L29.8 57.6 V47.5 H26.4 V35.5 H33.2 V31.9 H29.8 Z" fill="#F59E0B"/>
+                <polygon points="14.5,26.6 21,26 18.8,29.6 15,29" fill="#090B0E"/>
+                <path d="M34.2 16.5 L42.4 5.2 L42.8 16.4 L47.6 9.4 L47.2 18.8 L51.8 22.8 L53.2 26.8 L61.6 32.4 L57.4 38.4 L46.2 39.4 L49.0 47.6 L34.2 57.6 V43.3 H30.8 V39.7 H37.6 V27.7 H34.2 Z" fill="#22D3EE"/>
+                <polygon points="43.2,25.8 49.5,26.8 48.2,29.3 44.8,28.8" fill="#090B0E"/>
+                <path d="M32.0 16.5 V29.8 H35.4 V37.6 H28.6 V45.4 H32.0 V58.0" stroke="#F8FAFC" stroke-width="1.9" stroke-linecap="square"/>
+                <path d="M29.5 12.5 H34.5 M29.5 58 H34.5" stroke="#F8FAFC" stroke-width="1.4" stroke-linecap="square"/>
+              </svg>
+            </div>
+            <div class="svg-caption"><span>catdog-mark-dark.svg</span><span>DARK</span></div>
+          </div>
+
+          <div class="svg-tile">
+            <div class="svg-stage stage-light">
+              <svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+                <path d="M29.8 16.5 L20.4 8.0 L19.8 17.6 L14.4 12.6 L15.4 20.2 L10.8 24.4 L10.2 28.6 L7.6 32.0 L9.6 32.8 L8.8 35.6 L12.4 39.2 L19.4 39.4 L15.4 47.6 L29.8 57.6 V47.5 H26.4 V35.5 H33.2 V31.9 H29.8 Z" fill="#D97706"/>
+                <polygon points="14.5,26.6 21,26 18.8,29.6 15,29" fill="#F8FAFC"/>
+                <path d="M34.2 16.5 L42.4 5.2 L42.8 16.4 L47.6 9.4 L47.2 18.8 L51.8 22.8 L53.2 26.8 L61.6 32.4 L57.4 38.4 L46.2 39.4 L49.0 47.6 L34.2 57.6 V43.3 H30.8 V39.7 H37.6 V27.7 H34.2 Z" fill="#0891B2"/>
+                <polygon points="43.2,25.8 49.5,26.8 48.2,29.3 44.8,28.8" fill="#F8FAFC"/>
+                <path d="M32.0 16.5 V29.8 H35.4 V37.6 H28.6 V45.4 H32.0 V58.0" stroke="#0F172A" stroke-width="2" stroke-linecap="square"/>
+                <path d="M29.5 12.5 H34.5 M29.5 58 H34.5" stroke="#0F172A" stroke-width="1.5" stroke-linecap="square"/>
+              </svg>
+            </div>
+            <div class="svg-caption"><span>catdog-mark-light.svg</span><span>LIGHT</span></div>
+          </div>
+
+          <div class="svg-tile">
+            <div class="svg-stage stage-dark">
+              <svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M29.8 16.5 L20.4 8.0 L19.8 17.6 L14.4 12.6 L15.4 20.2 L10.8 24.4 L10.2 28.6 L7.6 32.0 L9.6 32.8 L8.8 35.6 L12.4 39.2 L19.4 39.4 L15.4 47.6 L29.8 57.6 V47.5 H26.4 V35.5 H33.2 V31.9 H29.8 Z M14.5 26.6 L21 26 L18.8 29.6 L15 29 Z" fill="currentColor"/>
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M34.2 16.5 L42.4 5.2 L42.8 16.4 L47.6 9.4 L47.2 18.8 L51.8 22.8 L53.2 26.8 L61.6 32.4 L57.4 38.4 L46.2 39.4 L49.0 47.6 L34.2 57.6 V43.3 H30.8 V39.7 H37.6 V27.7 H34.2 Z M43.2 25.8 L49.5 26.8 L48.2 29.3 L44.8 28.8 Z" fill="currentColor"/>
+                <path d="M32 10.5 V14.5 M32 56 V60" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
+              </svg>
+            </div>
+            <div class="svg-caption"><span>catdog-mark-mono.svg</span><span>MONO</span></div>
+          </div>
+
+          <div class="svg-tile">
+            <div class="svg-stage stage-dark">
+              <svg viewBox="0 0 284 64" width="210" height="48" fill="none">
+                <g transform="translate(2, 2) scale(0.9375)">
+                  <path d="M29.8 16.5 L20.4 8.0 L19.8 17.6 L14.4 12.6 L15.4 20.2 L10.8 24.4 L10.2 28.6 L7.6 32.0 L9.6 32.8 L8.8 35.6 L12.4 39.2 L19.4 39.4 L15.4 47.6 L29.8 57.6 V47.5 H26.4 V35.5 H33.2 V31.9 H29.8 Z" fill="#F59E0B"/>
+                  <polygon points="14.5,26.6 21,26 18.8,29.6 15,29" fill="#090B0E"/>
+                  <path d="M34.2 16.5 L42.4 5.2 L42.8 16.4 L47.6 9.4 L47.2 18.8 L51.8 22.8 L53.2 26.8 L61.6 32.4 L57.4 38.4 L46.2 39.4 L49.0 47.6 L34.2 57.6 V43.3 H30.8 V39.7 H37.6 V27.7 H34.2 Z" fill="#22D3EE"/>
+                  <polygon points="43.2,25.8 49.5,26.8 48.2,29.3 44.8,28.8" fill="#090B0E"/>
+                  <path d="M32.0 16.5 V29.8 H35.4 V37.6 H28.6 V45.4 H32.0 V58.0" stroke="#F8FAFC" stroke-width="1.9" stroke-linecap="square"/>
+                </g>
+                <text x="74" y="44" fill="#F8FAFC" font-family="'Space Grotesk', 'Inter', sans-serif" font-size="36" font-weight="700" letter-spacing="-1.4">cat</text>
+                <g transform="translate(141, 14)">
+                  <path d="M4 0 V12 H7 V22 H1 V32 H4 V40" stroke="#94A3B8" stroke-width="1.75" stroke-linecap="square"/>
+                  <rect x="2.5" y="0" width="3" height="2" fill="#F59E0B"/>
+                  <rect x="2.5" y="38" width="3" height="2" fill="#22D3EE"/>
+                </g>
+                <text x="156" y="44" fill="#F8FAFC" font-family="'Space Grotesk', 'Inter', sans-serif" font-size="36" font-weight="700" letter-spacing="-1.4">dog</text>
+              </svg>
+            </div>
+            <div class="svg-caption"><span>catdog-lockup-dark.svg</span><span>LOCKUP</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>catdog</strong> v5.6.3 · Security breaks at the seam. · MIT License</div>
+      <div class="footer-links">
+        <a href="docs.html">Documentation</a>
+        <a href="disclosure.html">Disclosure Policy</a>
+        <a href="#suites">Conformance Suites</a>
+        <a href="#ci-gate">SARIF PR Gate</a>
+        <a href="#brand">Brand System</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Theme Persistence + Toggle
+      var root = document.documentElement;
+      var themeBtn = document.getElementById('themeToggle');
+      function applyTheme(theme) {
+        root.setAttribute('data-theme', theme);
+        if (themeBtn) themeBtn.textContent = theme === 'dark' ? 'LIGHT' : 'DARK';
+        try { localStorage.setItem('catdog-theme', theme); } catch (_) {}
+      }
+      try {
+        var saved = localStorage.getItem('catdog-theme');
+        if (saved === 'light' || saved === 'dark') applyTheme(saved);
+      } catch (_) {}
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+        });
+      }
+
+      // Quickstart Command Switcher
+      var qsMap = {
+        init: 'catdog init . --write-workflow',
+        verify: 'catdog verify --suite http-proxy-smuggling@1.0 --self-check',
+        audit: 'catdog audit . --min-severity high --out-dir runs/audit',
+        ci: 'catdog ci . --base-ref origin/main --fail-on proven --out-dir runs/ci'
+      };
+      var qsCmdEl = document.getElementById('qsCmd');
+      var qsCopyBtn = document.getElementById('qsCopy');
+      document.querySelectorAll('.qs-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.qs-tab').forEach(function (b) { b.setAttribute('aria-selected', 'false'); });
+          btn.setAttribute('aria-selected', 'true');
+          var key = btn.getAttribute('data-qs');
+          if (qsCmdEl && qsMap[key]) qsCmdEl.textContent = qsMap[key];
+          if (qsCopyBtn) { qsCopyBtn.textContent = 'Copy'; qsCopyBtn.classList.remove('copied'); }
+        });
+      });
+      if (qsCopyBtn && qsCmdEl) {
+        qsCopyBtn.addEventListener('click', function () {
+          var txt = qsCmdEl.textContent || '';
+          function showStatus(label, ok) {
+            qsCopyBtn.textContent = label;
+            qsCopyBtn.classList.toggle('copied', !!ok);
+            setTimeout(function () {
+              qsCopyBtn.textContent = 'Copy';
+              qsCopyBtn.classList.remove('copied');
+            }, 1500);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(
+              function () { showStatus('Copied', true); },
+              function () { showStatus('Copy failed', false); }
+            );
+          } else {
+            showStatus('Copy failed', false);
+          }
+        });
+      }
+
+      // Interactive "Why Seams Break" 3-Tab Split-Pane Inspector (Illustrative Examples)
+      var seams = {
+        proxy: {
+          payload: 'GET /public/%2e%2e/admin HTTP/1.1',
+          roleA: 'SIDE A · EDGE PROXY (DECIDER)',
+          fileA: 'gateway/policy_filter.go',
+          verdictA: 'LOOKS SAFE · ALLOW',
+          codeA:
+            '<span class="kw">func</span> <span class="fn">AllowRequest</span>(r *http.Request) <span class="kw">bool</span> {\n' +
+            '    <span class="cm">// Checks unnormalized raw URL prefix</span>\n' +
+            '    <span class="kw">if</span> strings.<span class="fn">HasPrefix</span>(r.URL.RawPath, <span class="str">"/public/"</span>) {\n' +
+            '        <span class="kw">return true</span> <span class="cm">// Skips auth for static assets</span>\n' +
+            '    }\n' +
+            '    <span class="kw">return</span> <span class="fn">requireSession</span>(r)\n' +
+            '}',
+          roleB: 'SIDE B · UPSTREAM APP (EXECUTOR)',
+          fileB: 'service/router.py',
+          verdictB: 'LOOKS SAFE · EXECUTES',
+          codeB:
+            '<span class="kw">def</span> <span class="fn">dispatch</span>(raw_target: str):\n' +
+            '    <span class="cm">// Decodes %2e%2e before collapsing dot-segments</span>\n' +
+            '    decoded = urllib.parse.<span class="fn">unquote</span>(raw_target)\n' +
+            '    norm = posixpath.<span class="fn">normpath</span>(decoded)\n' +
+            '    <span class="cm"># norm == "/admin"</span>\n' +
+            '    <span class="kw">return</span> routes[norm]() <span class="dg"># Executes admin handler</span>',
+          reason: 'Decider matches "/public/" on RawPath before percent-decoding; Executor decodes "%2e%2e" and collapses ".." into "/admin".',
+          detector: 'http-proxy-smuggling@1.0 · HTTP-10-PCT-DOTDOT-PATH',
+          witness: 'Illustrative example: an auth-free request crosses the reverse-proxy policy boundary and invokes the admin handler without crashing either process.',
+          cmd: 'catdog verify --suite http-proxy-smuggling@1.0 --target-cmd "<your-proxy-worker>"'
+        },
+        jwt: {
+          payload: 'Authorization: Bearer eyJhbGciOiJub25lIn0.eyJzdWIiOiJzdmMifQ. (or opaque fallback)',
+          roleA: 'SIDE A · PRIMARY JWT VERIFIER',
+          fileA: 'auth/middleware.ts',
+          verdictA: 'LOOKS SAFE · STRICT',
+          codeA:
+            '<span class="kw">async function</span> <span class="fn">verifyPrimaryJwt</span>(tok: string) {\n' +
+            '  <span class="kw">return</span> <span class="fn">jwtVerify</span>(tok, jwks, {\n' +
+            '    issuer: <span class="str">"https://idp.internal"</span>,\n' +
+            '    audience: <span class="str">"billing-api"</span>,\n' +
+            '    algorithms: [<span class="str">"ES256"</span>]\n' +
+            '  });\n' +
+            '}',
+          roleB: 'SIDE B · FALLBACK TOKEN HANDLER',
+          fileB: 'auth/middleware.ts',
+          verdictB: 'LOOKS SAFE · FALLS OPEN',
+          codeB:
+            '<span class="kw">async function</span> <span class="fn">authenticate</span>(tok: string) {\n' +
+            '  <span class="kw">try</span> { <span class="kw">return await</span> <span class="fn">verifyPrimaryJwt</span>(tok); }\n' +
+            '  <span class="kw">catch</span> {\n' +
+            '    <span class="cm">// Fallback omits audience &amp; scope binding</span>\n' +
+            '    <span class="kw">const</span> info = <span class="kw">await</span> <span class="fn">introspectOpaque</span>(tok);\n' +
+            '    <span class="kw">if</span> (info.active) <span class="kw">return</span> { sub: info.sub }; <span class="dg">// Any audience!</span>\n' +
+            '  }\n' +
+            '}',
+          reason: 'Primary verifier enforces issuer, audience, and algorithm pinning; exception fallback accepts any active token from another client audience.',
+          detector: 'SIBLING_SINK_GUARD_PARITY · oidc-saml-authn@1.0',
+          witness: 'Token minted for a low-privilege client fails primary JWT audience check, drops into the fallback branch, and authenticates against billing-api.',
+          cmd: 'catdog scan ./auth --min-severity high && catdog verify --suite oidc-saml-authn@1.0 --self-check'
+        },
+        tar: {
+          payload: 'TAR entry #1: link "app/out" -> "/etc"  |  entry #2: file "app/out/cron.d"',
+          roleA: 'SIDE A · LEXICAL ARCHIVE CHECK',
+          fileA: 'ingest/unpack.go',
+          verdictA: 'LOOKS SAFE · ALLOW',
+          codeA:
+            '<span class="kw">func</span> <span class="fn">validateEntryName</span>(root, name <span class="kw">string</span>) <span class="kw">error</span> {\n' +
+            '    clean := filepath.<span class="fn">Clean</span>(name)\n' +
+            '    <span class="kw">if</span> strings.<span class="fn">HasPrefix</span>(clean, <span class="str">".."</span>) || filepath.<span class="fn">IsAbs</span>(clean) {\n' +
+            '        <span class="kw">return</span> ErrPathEscape\n' +
+            '    }\n' +
+            '    <span class="kw">return nil</span> <span class="cm">// "app/out/cron.d" passes lexical check</span>\n' +
+            '}',
+          roleB: 'SIDE B · FILESYSTEM EXTRACTOR',
+          fileB: 'ingest/unpack.go',
+          verdictB: 'LOOKS SAFE · WRITES HOST',
+          codeB:
+            '<span class="kw">func</span> <span class="fn">writeEntry</span>(root <span class="kw">string</span>, hdr *tar.Header, r io.Reader) <span class="kw">error</span> {\n' +
+            '    dst := filepath.<span class="fn">Join</span>(root, hdr.Name)\n' +
+            '    <span class="cm">// Opens without os.OpenRoot / openat2 / O_NOFOLLOW</span>\n' +
+            '    f, err := os.<span class="fn">Create</span>(dst) <span class="dg">// Follows symlink app/out -&gt; /etc</span>\n' +
+            '    <span class="kw">if</span> err != <span class="kw">nil</span> { <span class="kw">return</span> err }\n' +
+            '    _, err = io.<span class="fn">Copy</span>(f, r); <span class="kw">return</span> err\n' +
+            '}',
+          reason: 'Decider validates entry strings purely lexically; Executor resolves intermediate symlinks in the kernel without openat2 / O_NOFOLLOW confinement.',
+          detector: 'LEXICAL_PATH_WITHOUT_KERNEL_CONFINEMENT · oci-supply-chain@1.0',
+          witness: 'Both TAR headers pass lexical prefix checks, yet entry #2 writes outside the extraction root through the symlink created by entry #1.',
+          cmd: 'catdog verify --suite oci-supply-chain@1.0 --self-check && catdog stateful --mode self-check'
+        }
+      };
+
+      function renderSeam(key) {
+        var s = seams[key];
+        if (!s) return;
+        document.getElementById('wbPayload').textContent = s.payload;
+        document.getElementById('wbRoleA').textContent = s.roleA;
+        document.getElementById('wbFileA').textContent = s.fileA;
+        document.getElementById('wbVerdictA').textContent = s.verdictA;
+        document.getElementById('wbCodeA').innerHTML = s.codeA;
+        document.getElementById('wbRoleB').textContent = s.roleB;
+        document.getElementById('wbFileB').textContent = s.fileB;
+        document.getElementById('wbVerdictB').textContent = s.verdictB;
+        document.getElementById('wbCodeB').innerHTML = s.codeB;
+        document.getElementById('wbSeamReason').textContent = s.reason;
+        document.getElementById('wbDetector').textContent = s.detector;
+        document.getElementById('wbWitness').textContent = s.witness;
+        document.getElementById('wbCmd').textContent = s.cmd;
+      }
+
+      document.querySelectorAll('.seam-tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.seam-tab-btn').forEach(function (b) { b.setAttribute('aria-selected', 'false'); });
+          btn.setAttribute('aria-selected', 'true');
+          renderSeam(btn.getAttribute('data-seam'));
+        });
+      });
+      renderSeam('proxy');
+
+      // PR Gate Output Tabs
+      document.querySelectorAll('.gate-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-gate');
+          document.querySelectorAll('.gate-tab').forEach(function (b) { b.setAttribute('aria-selected', 'false'); });
+          btn.setAttribute('aria-selected', 'true');
+          ['pr', 'sarif', 'mcp'].forEach(function (id) {
+            var panel = document.getElementById('gate-' + id);
+            if (panel) panel.hidden = (id !== target);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

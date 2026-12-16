@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none" role="img" aria-labelledby="t">
+  <title id="t">CatDog Mark — Light</title>
+  <path d="M29.8 16.5 L20.4 8.0 L19.8 17.6 L14.4 12.6 L15.4 20.2 L10.8 24.4 L10.2 28.6 L7.6 32.0 L9.6 32.8 L8.8 35.6 L12.4 39.2 L19.4 39.4 L15.4 47.6 L29.8 57.6 V47.5 H26.4 V35.5 H33.2 V31.9 H29.8 Z M14.2 26.8 L20.8 26.2 L18.4 29.8 L14.8 29.3 Z" fill="#D97706" fill-rule="evenodd"/>
+  <path d="M34.2 16.5 L42.4 5.2 L42.8 16.4 L47.6 9.4 L47.2 18.8 L51.8 22.8 L53.2 26.8 L61.6 32.4 L57.4 38.4 L46.2 39.4 L49.0 47.6 L34.2 57.6 V43.3 H30.8 V39.7 H37.6 V27.7 H34.2 Z M43.4 25.8 L49.6 26.8 L48.2 29.4 L44.8 28.8 Z" fill="#0891B2" fill-rule="evenodd"/>
+  <path d="M32.0 16.5 V29.8 H35.4 V37.6 H28.6 V45.4 H32.0 V58.0" stroke="#0F172A" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>

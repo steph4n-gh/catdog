@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" fill="none" role="img" aria-labelledby="t">
+  <title id="t">CatDog — Security breaks at the seam</title>
+  <rect width="1280" height="640" fill="#0B0D10"/>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#181C24" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="640" fill="url(#grid)" opacity="0.65"/>
+  <rect x="0" y="0" width="640" height="4" fill="#F59E0B"/>
+  <rect x="640" y="0" width="640" height="4" fill="#22D3EE"/>
+
+  <!-- 1C Horizontal Lockup -->
+  <g transform="translate(86, 88) scale(1.75)">
+    <path d="M29.8 16.5 L20.4 8.0 L19.8 17.6 L14.4 12.6 L15.4 20.2 L10.8 24.4 L10.2 28.6 L7.6 32.0 L9.6 32.8 L8.8 35.6 L12.4 39.2 L19.4 39.4 L15.4 47.6 L29.8 57.6 V47.5 H26.4 V35.5 H33.2 V31.9 H29.8 Z M14.2 26.8 L20.8 26.2 L18.4 29.8 L14.8 29.3 Z" fill="#F59E0B" fill-rule="evenodd"/>
+    <path d="M34.2 16.5 L42.4 5.2 L42.8 16.4 L47.6 9.4 L47.2 18.8 L51.8 22.8 L53.2 26.8 L61.6 32.4 L57.4 38.4 L46.2 39.4 L49.0 47.6 L34.2 57.6 V43.3 H30.8 V39.7 H37.6 V27.7 H34.2 Z M43.4 25.8 L49.6 26.8 L48.2 29.4 L44.8 28.8 Z" fill="#22D3EE" fill-rule="evenodd"/>
+    <path d="M32.0 16.5 V29.8 H35.4 V37.6 H28.6 V45.4 H32.0 V58.0" stroke="#F8FAFC" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"/>
+  </g>
+  <text x="322" y="170" text-anchor="end" fill="#F8FAFC" font-family="'Inter', 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="72" font-weight="700" letter-spacing="-2.4">cat</text>
+  <g transform="translate(335, 108) scale(1.82)">
+    <path d="M4.8 1 V15.0 H7.8 V21.4 H1.8 V29.8 H4.8 V41" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"/>
+    <path d="M7.2 1 V12.6 H10.2 V23.8 H4.2 V32.2 H7.2 V41" stroke="#22D3EE" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"/>
+  </g>
+  <text x="370" y="170" text-anchor="start" fill="#F8FAFC" font-family="'Inter', 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="72" font-weight="700" letter-spacing="-2.4">dog</text>
+
+  <!-- Headline (single text element + tspan for exact kerning) -->
+  <text x="88" y="304" fill="#F8FAFC" font-family="'Inter', 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="62" font-weight="700" letter-spacing="-1.8">Security breaks at the <tspan fill="#22D3EE">seam.</tspan></text>
+
+  <!-- Subhead -->
+  <text x="88" y="366" fill="#94A3B8" font-family="'Inter', 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25.5" font-weight="400">Differential testing and conformance checks for software boundaries.</text>
+
+  <!-- Bottom metric strip -->
+  <rect x="88" y="452" width="1104" height="108" rx="12" fill="#11141B" stroke="#222836" stroke-width="1.5"/>
+  <text x="122" y="498" fill="#F8FAFC" font-family="'Inter', 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="27" font-weight="700">7 Languages</text>
+  <text x="122" y="530" fill="#94A3B8" font-family="'Inter', 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5">Go · Rust · Python · TS/JS · C/C++ · Java</text>
+
+  <line x1="456" y1="474" x2="456" y2="538" stroke="#222836" stroke-width="1.5"/>
+  <text x="490" y="498" fill="#F59E0B" font-family="'Inter', 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="27" font-weight="700">26 Rules + Z3</text>
+  <text x="490" y="530" fill="#94A3B8" font-family="'Inter', 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5">Parity Graph · Surface Map · Route Diff</text>
+
+  <line x1="824" y1="474" x2="824" y2="538" stroke="#222836" stroke-width="1.5"/>
+  <text x="858" y="498" fill="#22D3EE" font-family="'Inter', 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="27" font-weight="700">6 Suites · 62 Cases</text>
+  <text x="858" y="530" fill="#94A3B8" font-family="'Inter', 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15.5">Live HTTP · MCP Audit · Diff Fuzzer</text>
+</svg>

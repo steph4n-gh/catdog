@@ -1,0 +1,218 @@
+/* ==========================================================================
+   CatDog Design Tokens — v3.5.0
+   Precision Boundary Instrument: Dark-First Engineering Surface + Light Docs
+   ========================================================================== */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Canvas & Surfaces (Obsidian / Graphite) */
+  --bg-canvas: #090B0E;
+  --bg-subtle: #0D1117;
+  --bg-surface: #11161F;
+  --bg-elevated: #171D28;
+  --bg-hover: #1D2533;
+  --bg-code: #0B0E14;
+  --bg-terminal: #06080B;
+
+  /* Schematic Hairlines & Borders */
+  --border-subtle: #1C2330;
+  --border-default: #263042;
+  --border-strong: #37455E;
+  --seam-line: #F8FAFC;
+  --grid-dot: rgba(148, 163, 184, 0.14);
+
+  /* Ink / Text Hierarchy */
+  --text-primary: #F1F5F9;     /* 17.5:1 on --bg-canvas (AAA) */
+  --text-secondary: #94A3B8;   /*  7.7:1 on --bg-canvas (AAA) */
+  --text-muted: #8596AD;       /*  6.5:1 on --bg-canvas, 6.0:1 on --bg-surface (AA+) */
+  --text-inverse: #090B0E;
+
+  /* Dual-Head Brand Accents */
+  /* Side A — Decider (Signal Amber) */
+  --amber-500: #F59E0B;        /*  9.4:1 on --bg-canvas (AAA) */
+  --amber-400: #FBBF24;
+  --amber-ink: #F59E0B;
+  --amber-soft: rgba(245, 158, 11, 0.12);
+  --amber-border: rgba(245, 158, 11, 0.36);
+
+  /* Side B — Executor (Oscilloscope Cyan) */
+  --cyan-400: #22D3EE;         /* 11.2:1 on --bg-canvas (AAA) */
+  --cyan-500: #06B6D4;
+  --cyan-ink: #22D3EE;
+  --cyan-soft: rgba(34, 211, 238, 0.12);
+  --cyan-border: rgba(34, 211, 238, 0.36);
+
+  /* Semantic Verification Tokens */
+  /* Proven Divergence / RED / Blocking Gate */
+  --proven-red: #EF4444;       /*  5.6:1 on --bg-canvas (AA+) */
+  --proven-ink: #F87171;       /*  7.6:1 on --bg-canvas (AAA) */
+  --proven-bg: rgba(239, 68, 68, 0.12);
+  --proven-border: rgba(239, 68, 68, 0.38);
+
+  /* Verified Invariant / GREEN / Conformant */
+  --verified-green: #10B981;   /*  8.5:1 on --bg-canvas (AAA) */
+  --verified-ink: #34D399;     /* 10.6:1 on --bg-canvas (AAA) */
+  --verified-bg: rgba(16, 185, 129, 0.12);
+  --verified-border: rgba(16, 185, 129, 0.36);
+
+  /* Advisory / Warning */
+  --advisory-amber: #F59E0B;
+  --advisory-bg: rgba(245, 158, 11, 0.10);
+  --advisory-border: rgba(245, 158, 11, 0.32);
+
+  /* Syntax Highlighting */
+  --syn-kw: #F59E0B;
+  --syn-fn: #22D3EE;
+  --syn-str: #34D399;
+  --syn-num: #FBBF24;
+  --syn-comment: #8596AD;
+  --syn-danger: #F87171;
+
+  /* Elevation & Focus */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.72);
+  --focus-ring: 0 0 0 2px #090B0E, 0 0 0 4px #22D3EE;
+
+  /* Logo SVG Dynamic Hooks */
+  --logo-cat: #F59E0B;
+  --logo-dog: #22D3EE;
+  --logo-seam: #F8FAFC;
+  --logo-eye: #090B0E;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Canvas & Surfaces (Blueprint Ceramic / Crisp Paper) */
+  --bg-canvas: #F8FAFC;
+  --bg-subtle: #F1F5F9;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #FFFFFF;
+  --bg-hover: #E2E8F0;
+  --bg-code: #F1F5F9;
+  --bg-terminal: #0F172A;
+
+  /* Schematic Hairlines & Borders */
+  --border-subtle: #E2E8F0;
+  --border-default: #CBD5E1;
+  --border-strong: #94A3B8;
+  --seam-line: #0F172A;
+  --grid-dot: rgba(15, 23, 42, 0.10);
+
+  /* Ink / Text Hierarchy */
+  --text-primary: #0F172A;     /* 17.9:1 on --bg-surface (AAA) */
+  --text-secondary: #334155;   /* 10.4:1 on --bg-surface (AAA) */
+  --text-muted: #526075;       /*  6.4:1 on --bg-surface, 5.8:1 on --bg-subtle (AA+) */
+  --text-inverse: #F8FAFC;
+
+  /* Dual-Head Brand Accents (Darkened for Light-Surface AA/AAA Contrast) */
+  --amber-500: #D97706;
+  --amber-400: #B45309;
+  --amber-ink: #B45309;        /*  5.0:1 on #FFFFFF (AA) */
+  --amber-soft: rgba(217, 119, 6, 0.10);
+  --amber-border: rgba(180, 83, 9, 0.32);
+
+  --cyan-400: #0891B2;
+  --cyan-500: #0E7490;
+  --cyan-ink: #0E7490;         /*  5.4:1 on #FFFFFF (AA) */
+  --cyan-soft: rgba(8, 145, 178, 0.10);
+  --cyan-border: rgba(14, 116, 144, 0.32);
+
+  /* Semantic Verification Tokens */
+  --proven-red: #DC2626;
+  --proven-ink: #B91C1C;       /*  6.5:1 on #FFFFFF (AA+) */
+  --proven-bg: rgba(220, 38, 38, 0.08);
+  --proven-border: rgba(185, 28, 28, 0.30);
+
+  --verified-green: #059669;
+  --verified-ink: #047857;     /*  5.5:1 on #FFFFFF (AA) */
+  --verified-bg: rgba(5, 150, 105, 0.09);
+  --verified-border: rgba(4, 120, 87, 0.30);
+
+  --advisory-amber: #B45309;
+  --advisory-bg: rgba(217, 119, 6, 0.09);
+  --advisory-border: rgba(180, 83, 9, 0.30);
+
+  /* Syntax Highlighting */
+  --syn-kw: #B45309;
+  --syn-fn: #0E7490;
+  --syn-str: #047857;
+  --syn-num: #9A3412;
+  --syn-comment: #526075;
+  --syn-danger: #B91C1C;
+
+  /* Elevation & Focus */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 20px 44px rgba(15, 23, 42, 0.12);
+  --focus-ring: 0 0 0 2px #F8FAFC, 0 0 0 4px #0E7490;
+
+  /* Logo SVG Dynamic Hooks */
+  --logo-cat: #D97706;
+  --logo-dog: #0891B2;
+  --logo-seam: #0F172A;
+  --logo-eye: #F8FAFC;
+}
+
+/* Shared Structural Tokens (Theme-Invariant) */
+:root {
+  --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+
+  --text-2xs: 0.6875rem; /* 11px */
+  --text-xs:  0.75rem;   /* 12px */
+  --text-sm:  0.875rem;  /* 14px */
+  --text-base: 0.9375rem;/* 15px */
+  --text-md:  1rem;      /* 16px */
+  --text-lg:  1.125rem;  /* 18px */
+  --text-xl:  1.375rem;  /* 22px */
+  --text-2xl: 1.75rem;   /* 28px */
+  --text-3xl: 2.25rem;   /* 36px */
+  --text-4xl: 3rem;      /* 48px */
+  --text-5xl: 3.75rem;   /* 60px */
+
+  --leading-tight: 1.12;
+  --leading-snug: 1.32;
+  --leading-normal: 1.60;
+  --tracking-tighter: -0.035em;
+  --tracking-tight: -0.02em;
+  --tracking-mono-cap: 0.08em;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  --max-w-page: 1200px;
+  --max-w-docs: 1380px;
+  --sidebar-w: 268px;
+  --toc-w: 224px;
+  --header-h: 60px;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+
+  --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-header: 40;
+  --z-modal: 80;
+}

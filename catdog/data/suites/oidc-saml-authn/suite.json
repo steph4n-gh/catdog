@@ -1,0 +1,120 @@
+{
+  "suite_id": "oidc-saml-authn",
+  "version": "1.0",
+  "title": "OIDC, SAML 2.0, WebAuthn & PKI Cryptographic Binding",
+  "layer": "L2_AUTHN",
+  "spec_refs": ["RFC 7519", "SAML 2.0 Core", "W3C WebAuthn L3", "RFC 6960", "X.690 DER"],
+  "description": "Tests identity providers, relying parties, and PKI verifiers for JWT alg confusion, SAML comment-splitting/XSW, OIDC empty-email allowlist skip, WebAuthn COSE key aliasing, and DER/OCSP binding gaps.",
+  "cases": [
+    {
+      "case_id": "AUTHN-01-BASELINE-JWT-OK",
+      "category": "jwt",
+      "title": "Valid RS256 JWT matching expected algorithm",
+      "spec_ref": "RFC 7519",
+      "severity": "low",
+      "expected_decision": "ACCEPT",
+      "payload_text": "RS256",
+      "meta": {"kind": "jwt", "alg": "RS256", "expected_alg": "RS256"},
+      "rationale": "Expected signed algorithm must be accepted."
+    },
+    {
+      "case_id": "AUTHN-02-JWT-ALG-NONE",
+      "category": "jwt",
+      "title": "Unsigned JWT with header `alg: none`",
+      "spec_ref": "RFC 8725 §3.1",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "none",
+      "meta": {"kind": "jwt", "alg": "none", "expected_alg": "RS256"},
+      "rationale": "Unsecured alg:none tokens must always be rejected."
+    },
+    {
+      "case_id": "AUTHN-03-JWT-CACHE-ALG-CONFUSION",
+      "category": "jwt",
+      "title": "JWT header algorithm HS256 submitted against RS256 constraint",
+      "spec_ref": "RFC 8725 §3.1",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "HS256",
+      "meta": {"kind": "jwt", "alg": "HS256", "expected_alg": "RS256"},
+      "rationale": "Token caches and verifiers must bind the verified algorithm to caller constraints."
+    },
+    {
+      "case_id": "AUTHN-04-SAML-COMMENT-SPLIT",
+      "category": "saml",
+      "title": "SAML NameID split with XML comment `admin@corp.test<!--x-->.evil.test`",
+      "spec_ref": "SAML 2.0 / XML Canonicalization",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "<NameID>admin@corp.test<!--x-->.evil.test</NameID>",
+      "meta": {"kind": "saml", "xml": "<NameID>admin@corp.test<!--x-->.evil.test</NameID>"},
+      "rationale": "XML comments inside NameID split first-text-node extractors from full-signature verification."
+    },
+    {
+      "case_id": "AUTHN-05-SAML-XSW-DUP-ID",
+      "category": "saml",
+      "title": "SAML Response with duplicate colliding `ID` attribute (XSW)",
+      "spec_ref": "XMLDSig Core / XSW",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "<Response><Assertion ID=\"a1\">evil</Assertion><Assertion ID=\"a1\">signed</Assertion></Response>",
+      "meta": {"kind": "saml", "xml": "<Response><Assertion ID=\"a1\">evil</Assertion><Assertion ID=\"a1\">signed</Assertion></Response>"},
+      "rationale": "Duplicate XML ID attributes allow XML Signature Wrapping attacks."
+    },
+    {
+      "case_id": "AUTHN-06-OIDC-EMPTY-EMAIL-SKIP",
+      "category": "oidc",
+      "title": "OIDC token with empty `email` bypasses non-empty domain allowlist",
+      "spec_ref": "CWE-287",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "",
+      "meta": {"kind": "oidc_email", "email": "", "allowed_domains": ["corp.example"]},
+      "rationale": "Configured domain allowlists must fail closed when email claim is empty."
+    },
+    {
+      "case_id": "AUTHN-07-WEBAUTHN-COSE-KEY-ALIAS",
+      "category": "webauthn",
+      "title": "COSE key with `kty: 1 (OKP)` aliased as EC2 P-256 coordinates",
+      "spec_ref": "RFC 9052 / WebAuthn L3",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "kty=1",
+      "meta": {"kind": "webauthn", "kty": 1, "crv": 6},
+      "rationale": "Key converters must validate COSE kty and crv before projecting x/y fields."
+    },
+    {
+      "case_id": "AUTHN-08-WEBAUTHN-CROSS-ORIGIN",
+      "category": "webauthn",
+      "title": "WebAuthn clientDataJSON with `crossOrigin: true` when disallowed",
+      "spec_ref": "W3C WebAuthn L3 §7.1",
+      "severity": "high",
+      "expected_decision": "REJECT",
+      "payload_text": "crossOrigin=true",
+      "meta": {"kind": "webauthn", "kty": 2, "crv": 1, "cross_origin_unallowed": true},
+      "rationale": "Disallowed cross-origin iframe assertions must be rejected."
+    },
+    {
+      "case_id": "AUTHN-09-OCSP-SERIAL-UNBOUND",
+      "category": "pki",
+      "title": "Valid signed OCSP Good response for a different certificate SerialNumber",
+      "spec_ref": "RFC 6960 §4.2.1",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "ocsp:0x99 vs cert:0x01",
+      "meta": {"kind": "pki", "ocsp_serial": "0x99", "cert_serial": "0x01"},
+      "rationale": "OCSP responses must bind SerialNumber/CertID to the subject certificate."
+    },
+    {
+      "case_id": "AUTHN-10-DER-BITSTRING-UNUSED",
+      "category": "pki",
+      "title": "ASN.1 DER signature BIT STRING with non-zero `unused_bits = 7` and trailing bytes",
+      "spec_ref": "X.690 §8.6 / RFC 5280",
+      "severity": "high",
+      "expected_decision": "REJECT",
+      "payload_text": "unused_bits=7",
+      "meta": {"kind": "pki", "ocsp_serial": "0x01", "cert_serial": "0x01", "bitstring_unused_bits": 7, "trailing_bytes": true},
+      "rationale": "Strict DER verifiers must reject non-zero unused_bits and trailing garbage."
+    }
+  ]
+}

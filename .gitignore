@@ -1,0 +1,28 @@
+# Build & caches
+/target/
+**/target/
+/dist/
+/build/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+**/.venv/
+**/.carat/
+*.egg-info/
+node_modules/
+**/node_modules/
+.DS_Store
+
+# Compiled domain adapter binaries
+domains/**/go_*_adapter
+domains/**/splitbrain_go
+
+# Local audit target checkouts (never tracked)
+/targets/
+
+# Generated run artifacts & local exports
+/runs/
+/exports/
+/exports_wave*/
+*.profraw

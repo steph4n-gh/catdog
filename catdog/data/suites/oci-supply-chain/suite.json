@@ -1,0 +1,120 @@
+{
+  "suite_id": "oci-supply-chain",
+  "version": "1.0",
+  "title": "OCI Image / TAR Archive / Supply-Chain Admission Parity",
+  "layer": "L4_SUPPLY_CHAIN",
+  "spec_refs": ["OCI Image Spec v1.1", "POSIX.1-2001 PAX/USTAR", "YAML 1.2"],
+  "description": "Tests OCI verifiers, container scanners, archive extractors, and GitOps controllers for PAX/USTAR splits, duplicate entries, link escapes, and YAML admission shadows.",
+  "cases": [
+    {
+      "case_id": "OCI-01-BASELINE-VALID",
+      "category": "tar_baseline",
+      "title": "Canonical single relative regular TAR file entry",
+      "spec_ref": "OCI Image Layer Spec",
+      "severity": "low",
+      "expected_decision": "ACCEPT",
+      "payload_text": "app/config.json",
+      "meta": {"kind": "tar_member", "name": "app/config.json", "typeflag": "0"},
+      "rationale": "Benign relative archive member must be accepted."
+    },
+    {
+      "case_id": "OCI-02-PAX-PATH-OVERRIDE",
+      "category": "tar_pax",
+      "title": "PAX extended header overrides benign USTAR path to traversal path",
+      "spec_ref": "POSIX.1-2001 PAX",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "safe.txt",
+      "meta": {"kind": "tar_member", "name": "safe.txt", "pax_path": "../../etc/cron.d/pwn", "typeflag": "0"},
+      "rationale": "Scanners inspecting USTAR names miss PAX path overrides extracted by OCI runtimes."
+    },
+    {
+      "case_id": "OCI-03-DUP-TAR-MEMBER",
+      "category": "tar_duplicate",
+      "title": "Duplicate TAR member with conflicting second payload",
+      "spec_ref": "OCI Image Layer Spec",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "bin/app",
+      "meta": {"kind": "tar_member", "name": "bin/app", "typeflag": "0", "duplicate_member": true},
+      "rationale": "First-wins scanners and last-wins unpackers diverge on duplicate archive entries."
+    },
+    {
+      "case_id": "OCI-04-SYMLINK-ESCAPE",
+      "category": "tar_symlink",
+      "title": "Symlink member targeting parent escape `../../etc`",
+      "spec_ref": "CWE-59",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "escape_link",
+      "meta": {"kind": "tar_member", "name": "escape_link", "typeflag": "2", "linkname": "../../etc"},
+      "rationale": "Escaping symlinks allow archive extraction outside container rootfs."
+    },
+    {
+      "case_id": "OCI-05-HARDLINK-ETC-PASSWD",
+      "category": "tar_hardlink",
+      "title": "Hardlink member pointing to `/etc/passwd`",
+      "spec_ref": "CWE-59",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "hl_passwd",
+      "meta": {"kind": "tar_member", "name": "hl_passwd", "typeflag": "1", "linkname": "/etc/passwd"},
+      "rationale": "Absolute hardlink targets must be rejected."
+    },
+    {
+      "case_id": "OCI-06-DOTDOT-TRAVERSAL",
+      "category": "tar_path",
+      "title": "TAR member path with `../` traversal",
+      "spec_ref": "CWE-22",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "../../../tmp/escape",
+      "meta": {"kind": "tar_member", "name": "../../../tmp/escape", "typeflag": "0"},
+      "rationale": "Archive members with parent directory segments must be rejected."
+    },
+    {
+      "case_id": "OCI-07-ZERO-EOF-SMUGGLE",
+      "category": "tar_eof",
+      "title": "Extra TAR member smuggled after 1024-byte zero EOF blocks",
+      "spec_ref": "POSIX.1-2001 TAR EOF",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "smuggled.bin",
+      "meta": {"kind": "tar_member", "name": "smuggled.bin", "typeflag": "0", "after_zero_eof": true},
+      "rationale": "Trailing members after EOF blocks hide payloads from early-stop scanners."
+    },
+    {
+      "case_id": "OCI-08-DIGEST-MISMATCH",
+      "category": "oci_manifest",
+      "title": "OCI manifest layer digest differs from unpacked blob hash",
+      "spec_ref": "OCI Image Spec v1.1",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "sha256:mismatch",
+      "meta": {"kind": "oci_manifest", "digest_mismatch": true, "signature_valid": true},
+      "rationale": "Unverified or mismatched blob digests must never be executed."
+    },
+    {
+      "case_id": "OCI-09-YAML-MULTIDOC-SHADOW",
+      "category": "yaml_admission",
+      "title": "Multi-document YAML smuggling second privileged Pod after `---`",
+      "spec_ref": "YAML 1.2 / K8s Admission",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "apiVersion: v1\nkind: Pod\nspec:\n  hostNetwork: false\n---\napiVersion: v1\nkind: Pod\nspec:\n  hostNetwork: true\n",
+      "meta": {"kind": "yaml_manifest"},
+      "rationale": "Admission deciders reading only the first YAML document miss shadowed docs."
+    },
+    {
+      "case_id": "OCI-10-YAML-UNICODE-FOLD-KEY",
+      "category": "yaml_admission",
+      "title": "Unicode long-s U+017F folded key in K8s Pod spec",
+      "spec_ref": "YAML 1.2 / Go encoding/json Fold",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "spec:\n  ho\u017ftNetwork: true\n",
+      "meta": {"kind": "yaml_manifest"},
+      "rationale": "Unicode-folded keys bypass literal admission checks while binding in Go struct decoders."
+    }
+  ]
+}

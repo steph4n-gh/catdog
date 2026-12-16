@@ -1,0 +1,18 @@
+{
+  "id": "RULE-CAL-01",
+  "generator": "unverified_nil_roots_verify",
+  "severity": "high",
+  "confidence": 0.72,
+  "languages": ["go"],
+  "title": "Candidate certificate verification passes nil Roots explicitly",
+  "symbol_contains_any": ["Validate", "Verify"],
+  "body_contains_all": ["x509.VerifyOptions"],
+  "body_contains_any": ["Roots: nil", "Roots:nil"],
+  "body_excludes_any": ["Roots: pool", "Roots: roots"],
+  "notes": "Self-contained declarative calibration rule targeting fixtures/calibration.",
+  "recall": {
+    "target_dir": "fixtures/calibration",
+    "file_contains": "positive_cases.go",
+    "symbol_contains": "ValidatePayload"
+  }
+}

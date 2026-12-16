@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coordinated Disclosure Policy &amp; Ledger — CatDog</title>
+  <style>
+    :root,
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg-canvas: #090B0E;
+      --bg-subtle: #0D1117;
+      --bg-surface: #11161F;
+      --bg-elevated: #171D28;
+      --bg-code: #0B0E14;
+      --border-subtle: #1C2330;
+      --border-default: #263042;
+      --border-strong: #37455E;
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #8596AD;
+      --amber-500: #F59E0B;
+      --amber-ink: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.12);
+      --amber-border: rgba(245, 158, 11, 0.36);
+      --cyan-400: #22D3EE;
+      --cyan-ink: #22D3EE;
+      --cyan-soft: rgba(34, 211, 238, 0.12);
+      --cyan-border: rgba(34, 211, 238, 0.36);
+      --verified-ink: #34D399;
+      --verified-bg: rgba(16, 185, 129, 0.12);
+      --verified-border: rgba(16, 185, 129, 0.36);
+      --logo-cat: #F59E0B;
+      --logo-dog: #22D3EE;
+      --logo-seam: #F8FAFC;
+      --logo-eye: #090B0E;
+    }
+
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg-canvas: #F8FAFC;
+      --bg-subtle: #F1F5F9;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #FFFFFF;
+      --bg-code: #F1F5F9;
+      --border-subtle: #E2E8F0;
+      --border-default: #CBD5E1;
+      --border-strong: #94A3B8;
+      --text-primary: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #526075;
+      --amber-500: #D97706;
+      --amber-ink: #B45309;
+      --amber-soft: rgba(217, 119, 6, 0.10);
+      --amber-border: rgba(180, 83, 9, 0.34);
+      --cyan-400: #0891B2;
+      --cyan-ink: #0E7490;
+      --cyan-soft: rgba(8, 145, 178, 0.10);
+      --cyan-border: rgba(14, 116, 144, 0.34);
+      --verified-ink: #047857;
+      --verified-bg: rgba(5, 150, 105, 0.09);
+      --verified-border: rgba(4, 120, 87, 0.30);
+      --logo-cat: #D97706;
+      --logo-dog: #0891B2;
+      --logo-seam: #0F172A;
+      --logo-eye: #F8FAFC;
+    }
+
+    :root {
+      --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+      --max-w-page: 1120px;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 8px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--cyan-ink); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .top-polarity-bar {
+      height: 3px;
+      background: linear-gradient(90deg, var(--amber-500) 0%, var(--amber-500) 50%, var(--cyan-400) 50%, var(--cyan-400) 100%);
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--bg-canvas) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      max-width: var(--max-w-page);
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 19px;
+      letter-spacing: -0.02em;
+    }
+    .brand-link:hover { text-decoration: none; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--border-strong); text-decoration: none; }
+    .btn-active { border-color: var(--amber-border); background: var(--amber-soft); color: var(--amber-ink); }
+
+    .container {
+      max-width: var(--max-w-page);
+      margin: 0 auto;
+      padding: 40px 24px 64px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--amber-border);
+      background: var(--amber-soft);
+      color: var(--amber-ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 14px 0 12px;
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+    }
+
+    .lead {
+      max-width: 78ch;
+      color: var(--text-secondary);
+      font-size: 16px;
+      margin: 0 0 32px;
+    }
+
+    .section {
+      margin-top: 40px;
+    }
+
+    .section h2 {
+      font-family: var(--font-display);
+      font-size: 21px;
+      margin: 0 0 12px;
+      letter-spacing: -0.015em;
+    }
+
+    .section p {
+      color: var(--text-secondary);
+      margin: 0 0 14px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      margin-top: 8px;
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .stat-note {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: var(--text-primary);
+    }
+
+    .card p, .card li {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .card ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+    }
+
+    .callout {
+      margin-top: 16px;
+      padding: 16px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--cyan-border);
+      background: var(--cyan-soft);
+      color: var(--text-primary);
+      font-size: 14px;
+    }
+    .callout strong { color: var(--cyan-ink); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border-default);
+      background: var(--bg-code);
+      color: var(--text-primary);
+    }
+    .badge-amber { border-color: var(--amber-border); background: var(--amber-soft); color: var(--amber-ink); }
+    .badge-cyan { border-color: var(--cyan-border); background: var(--cyan-soft); color: var(--cyan-ink); }
+    .badge-green { border-color: var(--verified-border); background: var(--verified-bg); color: var(--verified-ink); }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 14px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+    }
+
+    th {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--bg-code);
+      padding: 2px 5px;
+      border-radius: 3px;
+    }
+
+    .empty-row {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 28px 16px;
+      font-style: italic;
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--border-subtle);
+      margin-top: 56px;
+      padding: 24px 0;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .footer-inner {
+      max-width: var(--max-w-page);
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-polarity-bar" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-link" href="index.html" aria-label="CatDog Overview">
+        <svg viewBox="0 0 64 64" width="28" height="28" fill="none" aria-hidden="true">
+          <path d="M29.8 16.5 L20.4 8.0 L19.8 17.6 L14.4 12.6 L15.4 20.2 L10.8 24.4 L10.2 28.6 L7.6 32.0 L9.6 32.8 L8.8 35.6 L12.4 39.2 L19.4 39.4 L15.4 47.6 L29.8 57.6 V47.5 H26.4 V35.5 H33.2 V31.9 H29.8 Z" fill="var(--logo-cat)"/>
+          <polygon points="14.5,26.6 21,26 18.8,29.6 15,29" fill="var(--logo-eye)"/>
+          <path d="M34.2 16.5 L42.4 5.2 L42.8 16.4 L47.6 9.4 L47.2 18.8 L51.8 22.8 L53.2 26.8 L61.6 32.4 L57.4 38.4 L46.2 39.4 L49.0 47.6 L34.2 57.6 V43.3 H30.8 V39.7 H37.6 V27.7 H34.2 Z" fill="var(--logo-dog)"/>
+          <polygon points="43.2,25.8 49.5,26.8 48.2,29.3 44.8,28.8" fill="var(--logo-eye)"/>
+          <path d="M32.0 16.5 V29.8 H35.4 V37.6 H28.6 V45.4 H32.0 V58.0" stroke="var(--logo-seam)" stroke-width="2" stroke-linecap="square"/>
+        </svg>
+        <span>catdog</span>
+      </a>
+
+      <div class="header-actions">
+        <a class="btn" href="index.html">Overview</a>
+        <a class="btn" href="docs.html">Docs</a>
+        <a class="btn btn-active" href="disclosure.html" aria-current="page">Disclosure</a>
+        <a class="btn" href="https://github.com/steph4n-gh/catdog" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <button id="themeToggle" class="btn" type="button" aria-label="Toggle color theme">LIGHT</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <span class="hero-eyebrow">Patch-First Coordinated Disclosure</span>
+    <h1>Coordinated Disclosure Policy &amp; Public Ledger</h1>
+    <p class="lead">
+      When CatDog identifies a verified security vulnerability in an open-source project, we report it privately to maintainers with an exact entrypoint-to-sink trace and a tested minimal patch. We prioritize maintainer speed and user safety over gatekeeping.
+    </p>
+
+    <!-- 1. Opsec-Safe Aggregate Counters -->
+    <section class="section" id="aggregates">
+      <h2>Program Totals (Batch-Updated Aggregates)</h2>
+      <p>
+        While disclosures are active or embargoed, this page publishes <strong>rolled-up aggregate counters only</strong>. Counters are updated in batches with no per-bug redacted rows, submission timestamps, languages, or bug classes while on the clock, preventing correlation with upstream repository activity.
+      </p>
+
+      <div class="grid-4" id="aggregateCards">
+        <div class="card">
+          <div class="stat-label">Active Disclosures</div>
+          <div class="stat-value" data-stat="active_disclosures">0</div>
+          <div class="stat-note">Currently under private maintainer coordination</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Verified Patches Supplied</div>
+          <div class="stat-value" data-stat="verified_patches_supplied">0</div>
+          <div class="stat-note">Minimal upstream-tested patches delivered with reports</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Patched &amp; Published</div>
+          <div class="stat-value" data-stat="patched_and_published">0</div>
+          <div class="stat-note">Disclosures with shipped fixes or expired clocks</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Median Time to Patch</div>
+          <div class="stat-value" data-stat="median_time_to_patch_days">—</div>
+          <div class="stat-note">Calendar days from private report to upstream fix</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Written 7-Day / 30-Day Policy -->
+    <section class="section" id="policy">
+      <h2>Disclosure Timeline (7-Day Ack / 30-Day Fix)</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3><span class="badge badge-amber">DAY 0–7</span> Acknowledgment Window</h3>
+          <p>
+            Maintainers receive a private report, entrypoint-to-sink source trace, and tested minimal patch. We ask for acknowledgment within <strong>7 calendar days</strong> (or enabling GitHub Private Vulnerability Reporting / supplying a non-KYC security contact if none is published).
+          </p>
+          <ul>
+            <li>Every packet includes a tested <code>fix.patch</code> so maintainers can review and ship immediately.</li>
+            <li>If maintainers prefer speed over an embargo, we are happy to open a public PR immediately upon request.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="badge badge-cyan">DAY 0–30</span> Fix &amp; Release Window</h3>
+          <p>
+            Our standard remediation window is <strong>30 calendar days</strong> from private notification.
+          </p>
+          <ul>
+            <li><strong>Active patching extensions:</strong> automatically extended when maintainers are actively coordinating a fix or backport release.</li>
+            <li><strong>Immediate release once patched:</strong> once an upstream fix ships and users can upgrade, details move to the Published Ledger below.</li>
+            <li><strong>Abandoned repositories:</strong> for archived or explicitly sunset/unmaintained projects that no longer accept security reports, we publish defensive guidance and a community workaround patch without embargo delay.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Strict No-KYC-to-Submit Policy -->
+    <section class="section" id="no-kyc">
+      <h2>Strict No-KYC-to-Submit Routing</h2>
+      <p>
+        We do not submit vulnerability reports through third-party portals that require government ID or KYC verification merely to report a security bug. Reporting a defensive fix should never require handing personal identity documents to a third-party intermediary.
+      </p>
+      <div class="callout">
+        <strong>Zero-KYC Routing Rule:</strong> Projects whose <code>SECURITY.md</code> lists only KYC-gated bounty portals are automatically routed across four zero-KYC lanes — never discarded and never silently dropped.
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Lane</th>
+              <th>When Used</th>
+              <th>Transmission Channel</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-green">GHSA-PVR</span></td>
+              <td>Repository has GitHub Private Vulnerability Reporting enabled (verified via read-only probe).</td>
+              <td><code>https://github.com/&lt;owner&gt;/&lt;repo&gt;/security/advisories/new</code></td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-cyan">DIRECT-EMAIL</span></td>
+              <td>GitHub PVR is off, and the repository publishes a direct non-KYC security address.</td>
+              <td>Maintainer <code>security@</code> / PSIRT email address</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-amber">CERT-GHSL-BATCH</span></td>
+              <td>Shared vulnerability class affecting multiple independent repositories requiring coordinated triage.</td>
+              <td>CERT/CC VINCE or GitHub Security Lab batch dossier</td>
+            </tr>
+            <tr>
+              <td><span class="badge">PUBLIC-PVR-PING</span></td>
+              <td>GitHub PVR is off and no non-KYC private security contact exists.</td>
+              <td>Strictly generic public request asking maintainers to enable PVR or share a private contact within 7 days — <strong>zero subsystem, zero severity, and zero bug-class hints</strong>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. Published Advisories Ledger -->
+    <section class="section" id="ledger">
+      <h2>Published Advisories Ledger</h2>
+      <p>
+        Individual rows appear here <strong>only after</strong> a fix ships upstream or a disclosure window closes. Generated via <code>catdog tracker render-ledger</code>.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>CD-ID</th>
+              <th>Repository</th>
+              <th>Bug Class</th>
+              <th>CVE / GHSA</th>
+              <th>Fix Commit</th>
+            </tr>
+          </thead>
+          <tbody id="publishedLedgerBody">
+            <tr>
+              <td colspan="5" class="empty-row">No advisories published yet. Individual entries appear here once a fix lands or a coordinated disclosure window closes.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div><strong>catdog</strong> v5.6.3 · Coordinated Disclosure Policy · MIT License</div>
+      <div class="footer-links">
+        <a href="index.html">Overview</a>
+        <a href="docs.html">Documentation</a>
+        <a href="disclosure.html">Disclosure Policy</a>
+        <a href="https://github.com/steph4n-gh/catdog" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script id="disclosureLedgerData" type="application/json">
+{
+  "schema_version": "1.0",
+  "opsec_mode": "aggregate_only_while_active",
+  "aggregates": {
+    "active_disclosures": 0,
+    "verified_patches_supplied": 0,
+    "patched_and_published": 0,
+    "median_time_to_patch_days": null
+  },
+  "published_rows": []
+}
+  </script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var root = document.documentElement;
+      var btn = document.getElementById('themeToggle');
+      var saved = null;
+      try {
+        saved = localStorage.getItem('catdog-theme');
+      } catch (_err) {
+        saved = null;
+      }
+      if (saved === 'light' || saved === 'dark') {
+        root.setAttribute('data-theme', saved);
+      }
+
+      function syncThemeButton() {
+        if (!btn) return;
+        var cur = root.getAttribute('data-theme') || 'dark';
+        btn.textContent = cur === 'dark' ? 'LIGHT' : 'DARK';
+      }
+      syncThemeButton();
+
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var next = (root.getAttribute('data-theme') || 'dark') === 'dark' ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          try {
+            localStorage.setItem('catdog-theme', next);
+          } catch (_err) {
+            /* ignore storage errors */
+          }
+          syncThemeButton();
+        });
+      }
+
+      var dataEl = document.getElementById('disclosureLedgerData');
+      if (!dataEl) return;
+      try {
+        var ledger = JSON.parse(dataEl.textContent || '{}');
+        var agg = ledger.aggregates || {};
+        var statNodes = document.querySelectorAll('[data-stat]');
+        for (var i = 0; i < statNodes.length; i++) {
+          var el = statNodes[i];
+          var key = el.getAttribute('data-stat');
+          var val = agg[key];
+          if (key === 'median_time_to_patch_days') {
+            el.textContent = (val === null || val === undefined) ? '—' : (val + 'd');
+          } else {
+            el.textContent = (val === null || val === undefined) ? '0' : String(val);
+          }
+        }
+
+        var rows = Array.isArray(ledger.published_rows) ? ledger.published_rows : [];
+        var tbody = document.getElementById('publishedLedgerBody');
+        if (tbody && rows.length > 0) {
+          tbody.innerHTML = '';
+          for (var j = 0; j < rows.length; j++) {
+            var r = rows[j];
+            var tr = document.createElement('tr');
+            var cols = [r.cd_id, r.repo, r.bug_class, r.cve_or_ghsa, r.fix_commit];
+            for (var k = 0; k < cols.length; k++) {
+              var td = document.createElement('td');
+              if (k === 0 || k === 1 || k === 4) {
+                var code = document.createElement('code');
+                code.textContent = String(cols[k] || '—');
+                td.appendChild(code);
+              } else {
+                td.textContent = String(cols[k] || '—');
+              }
+              tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+          }
+        }
+      } catch (_parseErr) {
+        /* preserve static fallback */
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+name: Conformance Suite or General Rule Proposal
+description: Propose a new public conformance suite case or general structural seam rule
+title: "[proposal]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Proposal Type
+      options:
+        - Public Conformance Suite Case (L1-L5)
+        - Live Metamorphic Oracle Law
+        - General Structural Rule (Cartographer)
+        - Z3 SMT Obligation Kind
+    validations:
+      required: true
+  - type: textarea
+    id: invariant
+    attributes:
+      label: Security Invariant and Spec Reference
+      description: Cite the RFC, standard, or boundary invariant (no repo-specific fingerprints).
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Positive and Clean-Negative Synthetic Fixtures
+      description: Include both a violating example and a properly guarded clean negative.
+    validations:
+      required: true

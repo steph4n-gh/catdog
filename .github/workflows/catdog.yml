@@ -1,0 +1,63 @@
+name: CatDog CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: macos-latest
+            python-version: "3.12"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: domains/splitbrain/adapters/go_suite/go.mod
+          cache-dependency-path: domains/splitbrain/adapters/go_suite/go.sum
+      - name: Install CatDog package and dev extras cleanly from pyproject.toml
+        run: python3 -m pip install -e ".[dev]"
+      - name: Verify clean CLI entry points
+        run: |
+          catdog --version
+          catdog --help
+      - name: Build and test Rust Cartographer and Mutators (strict lockfile)
+        run: |
+          cargo test --locked
+          cargo build --release --locked
+          ./target/release/catdog-cartographer rules
+      - name: Build Go split-brain differential adapter
+        run: |
+          cd domains/splitbrain/adapters/go_suite
+          go build -o splitbrain_go .
+      - name: Run full Python test suite
+        run: pytest -v
+      - name: Smoke-test Surface Map, Live Oracle, MCP Audit, Installer, Conformance Suites, and CI Gate
+        run: |
+          catdog surface fixtures/calibration --include-tests --top 10
+          catdog live-check --self-check hardened
+          catdog mcp-audit --mcp-cmd "catdog-mcp --workspace-root ."
+          bash scripts/install-catdog.sh --dry-run
+          catdog verify --list
+          catdog verify --suite oci-supply-chain --self-check --out-dir /tmp/catdog-verify
+          catdog audit fixtures/calibration --out-dir /tmp/catdog-cal --include-tests --min-severity medium
+          catdog ci fixtures/calibration --include-tests --out-dir /tmp/catdog-ci --sarif-out /tmp/catdog-ci/catdog.sarif --fail-on proven

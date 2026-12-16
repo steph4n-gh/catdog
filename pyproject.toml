@@ -1,0 +1,68 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "catdog"
+version = "5.6.3"
+description = "Multi-axis differential testing, format mutation, live metamorphic verification, Z3 UNSAT pruning, and seam-conformance auditing engine"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "CatDog Contributors" }]
+keywords = [
+    "security",
+    "differential-testing",
+    "fuzzing",
+    "metamorphic-testing",
+    "z3",
+    "sarif",
+    "tree-sitter",
+    "appsec",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Rust",
+    "Topic :: Security",
+    "Topic :: Software Development :: Testing",
+]
+dependencies = [
+    "pyyaml>=6.0",
+    "z3-solver>=4.12",
+]
+
+[project.urls]
+Homepage = "https://github.com/steph4n-gh/catdog"
+Repository = "https://github.com/steph4n-gh/catdog"
+Issues = "https://github.com/steph4n-gh/catdog/issues"
+Changelog = "https://github.com/steph4n-gh/catdog/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+crypto = [
+    "cryptography>=42.0",
+]
+dev = [
+    "pytest>=8.0",
+    "cryptography>=42.0",
+]
+
+[project.scripts]
+catdog = "catdog.cli:main"
+catdog-mcp = "catdog.mcp_server:main"
+
+[tool.setuptools.packages.find]
+include = ["catdog*"]
+
+[tool.setuptools.package-data]
+catdog = ["data/suites/*.json", "data/suites/*/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "domains"]
+pythonpath = ["."]

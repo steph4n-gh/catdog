@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CatDog Docs (v5.6.3) — Diátaxis Documentation Portal</title>
+  <style>
+    /* ========================================================================
+       CatDog Design Tokens (Synced with tokens.css)
+       ======================================================================== */
+    :root,
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg-canvas: #090B0E;
+      --bg-subtle: #0D1117;
+      --bg-surface: #11161F;
+      --bg-elevated: #171D28;
+      --bg-hover: #1D2533;
+      --bg-code: #0B0E14;
+      --border-subtle: #1C2330;
+      --border-default: #263042;
+      --border-strong: #37455E;
+      --seam-line: #F8FAFC;
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #8596AD;
+      --text-inverse: #090B0E;
+      --amber-500: #F59E0B;
+      --amber-ink: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.12);
+      --amber-border: rgba(245, 158, 11, 0.36);
+      --cyan-400: #22D3EE;
+      --cyan-ink: #22D3EE;
+      --cyan-soft: rgba(34, 211, 238, 0.12);
+      --cyan-border: rgba(34, 211, 238, 0.36);
+      --proven-red: #EF4444;
+      --proven-ink: #F87171;
+      --proven-bg: rgba(239, 68, 68, 0.12);
+      --proven-border: rgba(239, 68, 68, 0.38);
+      --verified-green: #10B981;
+      --verified-ink: #34D399;
+      --verified-bg: rgba(16, 185, 129, 0.12);
+      --verified-border: rgba(16, 185, 129, 0.36);
+      --logo-cat: #F59E0B;
+      --logo-dog: #22D3EE;
+      --logo-seam: #F8FAFC;
+      --logo-eye: #090B0E;
+      --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.72);
+    }
+
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg-canvas: #F8FAFC;
+      --bg-subtle: #F1F5F9;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #FFFFFF;
+      --bg-hover: #E2E8F0;
+      --bg-code: #F1F5F9;
+      --border-subtle: #E2E8F0;
+      --border-default: #CBD5E1;
+      --border-strong: #94A3B8;
+      --seam-line: #0F172A;
+      --text-primary: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #526075;
+      --text-inverse: #F8FAFC;
+      --amber-500: #D97706;
+      --amber-ink: #B45309;
+      --amber-soft: rgba(217, 119, 6, 0.10);
+      --amber-border: rgba(180, 83, 9, 0.34);
+      --cyan-400: #0891B2;
+      --cyan-ink: #0E7490;
+      --cyan-soft: rgba(8, 145, 178, 0.10);
+      --cyan-border: rgba(14, 116, 144, 0.34);
+      --proven-red: #DC2626;
+      --proven-ink: #B91C1C;
+      --proven-bg: rgba(220, 38, 38, 0.08);
+      --proven-border: rgba(185, 28, 28, 0.30);
+      --verified-green: #059669;
+      --verified-ink: #047857;
+      --verified-bg: rgba(5, 150, 105, 0.09);
+      --verified-border: rgba(4, 120, 87, 0.30);
+      --logo-cat: #D97706;
+      --logo-dog: #0891B2;
+      --logo-seam: #0F172A;
+      --logo-eye: #F8FAFC;
+      --shadow-lg: 0 24px 48px rgba(15, 23, 42, 0.18);
+    }
+
+    :root {
+      --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+      --header-h: 60px;
+      --sidebar-w: 268px;
+      --toc-w: 224px;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+      --radius-lg: 8px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; }
+    code, pre { font-family: var(--font-mono); }
+
+    .top-polarity-bar {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--amber-500) 0%, var(--amber-500) 49.4%, var(--seam-line) 50%, var(--cyan-400) 50.6%, var(--cyan-400) 100%);
+    }
+
+    /* Sticky Docs Header */
+    .docs-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--header-h);
+      background: color-mix(in srgb, var(--bg-canvas) 90%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .docs-header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      height: 100%;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 19px;
+      letter-spacing: -0.03em;
+    }
+    .docs-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: 3px;
+      background: var(--cyan-soft);
+      color: var(--cyan-ink);
+      border: 1px solid var(--cyan-border);
+    }
+    .search-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      min-width: 280px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .search-trigger:hover { border-color: var(--border-strong); color: var(--text-secondary); }
+    .kbd-hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 3px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .version-chip {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding: 5px 9px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .btn:hover { color: var(--text-primary); border-color: var(--border-strong); background: var(--bg-hover); }
+
+    /* 3-Column Documentation Shell */
+    .docs-shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--toc-w);
+      min-height: 760px;
+    }
+
+    /* Left Diátaxis Sidebar */
+    .docs-sidebar {
+      border-right: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+      padding: 24px 14px 48px;
+      position: sticky;
+      top: var(--header-h);
+      max-height: 820px;
+      overflow-y: auto;
+    }
+    .nav-group { margin-bottom: 22px; }
+    .nav-group-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px 7px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .nav-group-quadrant {
+      font-size: 9.5px;
+      padding: 1px 5px;
+      border-radius: 2px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+    .nav-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-left: 2px solid transparent;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 7px 10px;
+      margin-bottom: 2px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      display: block;
+      transition: background 100ms ease, color 100ms ease;
+    }
+    .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .nav-item[aria-current="page"] {
+      background: var(--cyan-soft);
+      color: var(--text-primary);
+      font-weight: 600;
+      border-left-color: var(--cyan-ink);
+    }
+
+    /* Main Prose Area */
+    .docs-main {
+      padding: 36px 48px 72px;
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .doc-breadcrumb {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .quadrant-tag {
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: var(--amber-soft);
+      color: var(--amber-ink);
+      border: 1px solid var(--amber-border);
+    }
+    .docs-main h1 {
+      font-family: var(--font-display);
+      font-size: 32px;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      margin: 0 0 12px;
+    }
+    .doc-lead {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin: 0 0 28px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .docs-main h2 {
+      font-family: var(--font-display);
+      font-size: 21px;
+      letter-spacing: -0.02em;
+      margin: 34px 0 12px;
+      padding-top: 8px;
+      scroll-margin-top: 82px;
+    }
+    .docs-main h3 {
+      font-family: var(--font-display);
+      font-size: 16px;
+      margin: 22px 0 8px;
+      scroll-margin-top: 82px;
+    }
+    .docs-main p { margin: 0 0 14px; color: var(--text-secondary); }
+    .docs-main ul, .docs-main ol { margin: 0 0 16px; padding-left: 22px; color: var(--text-secondary); }
+    .docs-main li { margin-bottom: 6px; }
+    .docs-main strong { color: var(--text-primary); }
+    .docs-main :not(pre) > code {
+      font-size: 12.5px;
+      padding: 2px 5px;
+      border-radius: 3px;
+      background: var(--bg-code);
+      border: 1px solid var(--border-subtle);
+      color: var(--cyan-ink);
+    }
+
+    /* Callouts */
+    .callout {
+      border: 1px solid var(--border-default);
+      border-left-width: 3px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      padding: 13px 16px;
+      margin: 18px 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+    .callout-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      display: block;
+      margin-bottom: 4px;
+    }
+    .callout.invariant { border-left-color: var(--cyan-ink); }
+    .callout.invariant .callout-title { color: var(--cyan-ink); }
+    .callout.gate { border-left-color: var(--verified-green); }
+    .callout.gate .callout-title { color: var(--verified-ink); }
+    .callout.advisory { border-left-color: var(--amber-500); }
+    .callout.advisory .callout-title { color: var(--amber-ink); }
+
+    /* Code Blocks with Live Copy */
+    .code-block {
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      background: var(--bg-code);
+      overflow: hidden;
+      margin: 16px 0 20px;
+    }
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .copy-code-btn {
+      padding: 3px 8px;
+      border-radius: 3px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+    .copy-code-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    .copy-code-btn.copied {
+      color: var(--verified-ink);
+      border-color: var(--verified-border);
+      background: var(--verified-bg);
+    }
+    .code-block pre {
+      margin: 0;
+      padding: 14px 16px;
+      font-size: 12.5px;
+      line-height: 1.62;
+      overflow-x: auto;
+      color: var(--text-primary);
+    }
+
+    /* Reference Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      margin: 16px 0 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: var(--bg-surface);
+    }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-default);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+      color: var(--text-secondary);
+    }
+    tr:last-child td { border-bottom: none; }
+    td.mono-col {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .badge-inline {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: var(--cyan-soft);
+      color: var(--cyan-ink);
+      border: 1px solid var(--cyan-border);
+    }
+
+    /* Stepper */
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 3px;
+      margin-right: 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--amber-soft);
+      color: var(--amber-ink);
+      border: 1px solid var(--amber-border);
+      vertical-align: 1px;
+    }
+
+    /* Prev / Next Pagination */
+    .doc-pager {
+      margin-top: 44px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .pager-btn {
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      padding: 12px 14px;
+      text-align: left;
+      color: var(--text-primary);
+    }
+    .pager-btn:hover { border-color: var(--cyan-border); background: var(--bg-elevated); }
+    .pager-btn.next { text-align: right; }
+    .pager-dir {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+    .pager-title { font-weight: 600; font-size: 13.5px; }
+
+    /* Right On-Page TOC */
+    .docs-toc {
+      padding: 28px 18px;
+      position: sticky;
+      top: var(--header-h);
+      max-height: 820px;
+      overflow-y: auto;
+      border-left: 1px solid var(--border-subtle);
+    }
+    .toc-title {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-left: 1px solid var(--border-subtle);
+    }
+    .toc-list a {
+      display: block;
+      padding: 5px 0 5px 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      border-left: 2px solid transparent;
+      margin-left: -1px;
+    }
+    .toc-list a:hover { color: var(--text-primary); border-left-color: var(--cyan-ink); }
+    .toc-meta-box {
+      margin-top: 26px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    /* Search Modal */
+    .search-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(6, 8, 11, 0.72);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 84px 16px 24px;
+    }
+    .search-backdrop[hidden] { display: none; }
+    .search-modal {
+      width: 100%;
+      max-width: 580px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .search-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .search-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      outline: none;
+    }
+    .search-results {
+      max-height: 360px;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    .search-hit {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--text-primary);
+    }
+    .search-hit:hover { background: var(--bg-hover); border-color: var(--border-default); }
+    .search-hit-sub { font-size: 12px; color: var(--text-muted); display: block; margin-top: 2px; }
+    .search-empty { padding: 24px; text-align: center; color: var(--text-muted); font-size: 13px; }
+
+    @media (max-width: 1120px) {
+      .docs-shell { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
+      .docs-toc { display: none; }
+      .docs-main { padding: 32px 28px 64px; }
+    }
+    @media (max-width: 780px) {
+      .docs-shell { grid-template-columns: 1fr; }
+      .docs-sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border-subtle); }
+      .search-trigger { min-width: 0; }
+      .version-chip { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-polarity-bar" aria-hidden="true"></div>
+
+  <header class="docs-header">
+    <div class="docs-header-inner">
+      <div class="brand-group">
+        <a class="brand-link" href="index.html" aria-label="CatDog Overview">
+          <svg viewBox="0 0 64 64" width="28" height="28" fill="none" aria-hidden="true">
+            <path d="M29.8 16.5 L20.4 8.0 L19.8 17.6 L14.4 12.6 L15.4 20.2 L10.8 24.4 L10.2 28.6 L7.6 32.0 L9.6 32.8 L8.8 35.6 L12.4 39.2 L19.4 39.4 L15.4 47.6 L29.8 57.6 V47.5 H26.4 V35.5 H33.2 V31.9 H29.8 Z" fill="var(--logo-cat)"/>
+            <polygon points="14.5,26.6 21,26 18.8,29.6 15,29" fill="var(--logo-eye)"/>
+            <path d="M34.2 16.5 L42.4 5.2 L42.8 16.4 L47.6 9.4 L47.2 18.8 L51.8 22.8 L53.2 26.8 L61.6 32.4 L57.4 38.4 L46.2 39.4 L49.0 47.6 L34.2 57.6 V43.3 H30.8 V39.7 H37.6 V27.7 H34.2 Z" fill="var(--logo-dog)"/>
+            <polygon points="43.2,25.8 49.5,26.8 48.2,29.3 44.8,28.8" fill="var(--logo-eye)"/>
+            <path d="M32.0 16.5 V29.8 H35.4 V37.6 H28.6 V45.4 H32.0 V58.0" stroke="var(--logo-seam)" stroke-width="2" stroke-linecap="square"/>
+          </svg>
+          <span>catdog</span>
+        </a>
+        <span class="docs-pill">DOCS</span>
+      </div>
+
+      <button id="openSearch" class="search-trigger" type="button" aria-label="Open documentation search">
+        <span>Search docs, CLI flags, suites...</span>
+        <span class="kbd-hint">⌘K</span>
+      </button>
+
+      <div class="header-right">
+        <span class="version-chip">v5.6.3</span>
+        <a class="btn" href="index.html">Overview</a>
+        <a class="btn" href="disclosure.html">Disclosure</a>
+        <button id="themeToggle" class="btn" type="button">LIGHT</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="docs-shell">
+    <!-- Diátaxis Sidebar -->
+    <aside class="docs-sidebar" aria-label="Diátaxis documentation navigation">
+      <div class="nav-group">
+        <div class="nav-group-label"><span>Tutorials</span><span class="nav-group-quadrant">LEARN</span></div>
+        <button class="nav-item" data-doc="quickstart" aria-current="page">Run your first conformance check</button>
+        <button class="nav-item" data-doc="custom-adapter">Write a Persistent NDJSON Adapter</button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-label"><span>How-To Guides</span><span class="nav-group-quadrant">TASKS</span></div>
+        <button class="nav-item" data-doc="ci-gate">CI gates with explicit evidence</button>
+        <button class="nav-item" data-doc="fuzzing">Fuzz a Decider-Executor Pipeline</button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-label"><span>Reference</span><span class="nav-group-quadrant">SPECS</span></div>
+        <button class="nav-item" data-doc="cli-reference">CLI Command Reference</button>
+        <button class="nav-item" data-doc="conformance-suites">Public Conformance Suites</button>
+        <button class="nav-item" data-doc="mcp-server">MCP Server Tools (21)</button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-label"><span>Explanation</span><span class="nav-group-quadrant">DESIGN</span></div>
+        <button class="nav-item" data-doc="seam-model">The Seam Model: Decider vs Executor</button>
+      </div>
+    </aside>
+
+    <!-- Active Article Container -->
+    <main class="docs-main">
+      <article id="docRoot"></article>
+      <nav class="doc-pager" id="docPager" aria-label="Article navigation"></nav>
+    </main>
+
+    <!-- Right On-Page TOC -->
+    <aside class="docs-toc" aria-label="On this page">
+      <div class="toc-title">On this page</div>
+      <ul class="toc-list" id="tocList"></ul>
+      <div class="toc-meta-box">
+        Engine: CatDog v5.6.3<br/>
+        License: MIT<br/>
+        Formats: SARIF 2.1.0 · NDJSON<br/>
+        Protocol: MCP JSON-RPC 2.0
+      </div>
+    </aside>
+  </div>
+
+  <!-- Interactive Search Modal -->
+  <div id="searchBackdrop" class="search-backdrop" hidden>
+    <div class="search-modal" role="dialog" aria-modal="true" aria-label="Search CatDog documentation">
+      <div class="search-input-row">
+        <span style="font-family:var(--font-mono);color:var(--cyan-ink);font-weight:700" aria-hidden="true">/</span>
+        <input id="searchInput" class="search-input" type="text" aria-label="Filter CatDog documentation" placeholder="Filter commands, suites, guides (e.g. sarif, oci, fuzz, mcp)..." />
+        <span class="kbd-hint">ESC</span>
+      </div>
+      <div id="searchResults" class="search-results"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Theme Persistence + Toggle
+      var root = document.documentElement;
+      var themeBtn = document.getElementById('themeToggle');
+      function applyTheme(theme) {
+        root.setAttribute('data-theme', theme);
+        if (themeBtn) themeBtn.textContent = theme === 'dark' ? 'LIGHT' : 'DARK';
+        try { localStorage.setItem('catdog-theme', theme); } catch (_) {}
+      }
+      try {
+        var saved = localStorage.getItem('catdog-theme');
+        if (saved === 'light' || saved === 'dark') applyTheme(saved);
+      } catch (_) {}
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+        });
+      }
+
+      // Utility: Render copyable code block HTML
+      function codeBlock(label, code) {
+        var escaped = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return (
+          '<div class="code-block">' +
+          '<div class="code-head"><span>' + label + '</span><button class="copy-code-btn" type="button">Copy</button></div>' +
+          '<pre><code>' + escaped + '</code></pre>' +
+          '</div>'
+        );
+      }
+
+      // Full Diátaxis Documentation Dataset (grounded in CatDog v5.6.3)
+      var DOCS = [
+        {
+          id: 'quickstart',
+          quadrant: 'Tutorial',
+          title: 'Run your first conformance check',
+          lead: 'Clone CatDog, install prebuilt Rust binaries or build from source, run versioned conformance suites and direct HTTP or MCP checks, and configure a CI gate with explicit evidence.',
+          keywords: 'install build quickstart init verify audit ci sarif http mcp-audit route-diff replay conformance',
+          body:
+            '<h2 id="build-core"><span class="step-badge">1</span>Prerequisites &amp; installation (from a local checkout)</h2>' +
+            '<p>Requires Python 3.11+ and a Rust toolchain (<code>cargo</code>, edition 2024) for source builds (plus Node.js 20+ and Go 1.26.0+ if running the full test suite, matching <code>domains/splitbrain/adapters/go_suite/go.mod</code>). From a cloned CatDog repository, install prebuilt SHA-256-verified binaries or build locally:</p>' +
+            codeBlock('bash',
+              'git clone --depth 1 --branch v5.6.3 https://github.com/steph4n-gh/catdog.git && cd catdog\n' +
+              './scripts/install-catdog.sh --version v5.6.3   # or: cargo build --release --locked\n' +
+              'python3 -m pip install -e .\n' +
+              'catdog --version\n' +
+              '# catdog 5.6.3'
+            ) +
+            '<h2 id="discover-stack"><span class="step-badge">2</span>Auto-discover L1–L6 boundaries with <code>catdog init</code></h2>' +
+            '<p>Run <code>catdog init</code> at your target repository root. It inspects Docker Compose, Kubernetes/Helm YAML, <code>go.mod</code>, <code>Cargo.toml</code>, <code>package.json</code>, <code>pyproject.toml</code>, Java/C/C++ build manifests, and Dockerfiles to infer Decider-vs-Executor risk edges.</p>' +
+            codeBlock('bash',
+              'catdog init . --write-workflow\n' +
+              '# Writes: catdog-stack.yaml, STACK_DISCOVERY.md, .github/workflows/catdog-ci.yml'
+            ) +
+            '<h2 id="run-suite"><span class="step-badge">3</span>Run a Public Seam Conformance Suite</h2>' +
+            '<p>List the 6 built-in versioned suites (62 cases total). Run <code>--self-check</code> against CatDog’s built-in reference evaluator, pass <code>--http</code> against a live HTTP endpoint, or point <code>--target-cmd</code> at your own NDJSON worker (placeholder path below — CatDog does not ship target workers in <code>bin/</code>):</p>' +
+            codeBlock('bash',
+              'catdog verify --list\n' +
+              'catdog verify --suite http-proxy-smuggling@1.0 --self-check --out-dir runs/conformance\n' +
+              '# Replace the placeholder command below with your own persistent NDJSON adapter:\n' +
+              'catdog verify --suite oci-supply-chain@1.0 --target-cmd "<your-unpack-worker-cmd>"'
+            ) +
+            '<h2 id="push-button-audit"><span class="step-badge">4</span>Run Static Cartography + Z3 + Stage-2 Pre-Triage</h2>' +
+            '<p>Chain the 7-language Rust Cartographer (26 general structural seam rules), Z3 SMT UNSAT pruner, deterministic Stage-2 pre-triage, and SARIF/Markdown/HTML reporting in one command.</p>' +
+            codeBlock('bash',
+              'catdog audit . --min-severity high --out-dir runs/audit\n' +
+              '# Emits: seams.json, audit.sarif, AUDIT_REPORT.md, dashboard.html'
+            ) +
+            '<div class="callout gate"><span class="callout-title">CI GATE POLICY &amp; COVERAGE</span>' +
+            'By default (<code>--fail-on proven</code>), static candidates are advisory. Configured dynamic checks block CI on behavioral failures or execution errors (including timeouts, crashes, or unsupported-case gaps). Without a dynamic target, CatDog reports advisory-only coverage. Pass <code>--out-dir</code>, <code>--sarif-out</code>, or <code>--pr-comment-out</code> to write <code>catdog.sarif</code> and <code>PR_COMMENT.md</code>.</div>' +
+            '<h2 id="next-steps"><span class="step-badge">5</span>Wire the PR CI Gate</h2>' +
+            codeBlock('bash',
+              '# Replace <your-proxy-worker-cmd> with your persistent NDJSON adapter command:\n' +
+              'catdog ci . --base-ref origin/main \\\n' +
+              '  --suite http-proxy-smuggling --target-cmd "<your-proxy-worker-cmd>" \\\n' +
+              '  --fail-on proven --out-dir runs/ci'
+            )
+        },
+        {
+          id: 'custom-adapter',
+          quadrant: 'Tutorial',
+          title: 'Write a Persistent NDJSON Adapter',
+          lead: 'Connect any proxy, policy evaluator, parser, or sandbox to CatDog’s differential bus, conformance runner, and fuzzer using newline-delimited JSON on stdin/stdout.',
+          keywords: 'adapter ndjson stdin stdout bus init-adapter worker protocol',
+          body:
+            '<h2 id="scaffold">Scaffold a worker with <code>init-adapter</code></h2>' +
+            '<p>Persistent workers stay warm across hundreds of probes without subprocess startup overhead. Scaffold a starter adapter in Python or Go:</p>' +
+            codeBlock('bash',
+              'catdog init-adapter --lang python --out adapters/my_proxy_worker.py\n' +
+              'catdog init-adapter --lang go --out adapters/my_proxy_worker.go'
+            ) +
+            '<h2 id="wire-contract">Wire protocol contract</h2>' +
+            '<p>Every adapter reads one JSON object per line on <code>stdin</code> and prints one JSON object per line on <code>stdout</code>. <code>stderr</code> is drained asynchronously by <code>catdog/bus.py</code>; crashes are caught as <code>CRASH_OR_ERROR</code> and the worker restarts automatically.</p>' +
+            codeBlock('json',
+              '// Mandatory handshake request -> response\n' +
+              '{"op": "info"}\n' +
+              '{"ok": true, "adapter_id": "edge-proxy", "language": "go", "capabilities": ["evaluate"]}\n\n' +
+              '// Clean rejection (must never panic on malformed input)\n' +
+              '{"ok": true, "accepted": false, "err": "dot-segment after percent decode"}'
+            ) +
+            '<h2 id="verify-adapter">Run a conformance suite against your worker</h2>' +
+            codeBlock('bash',
+              'catdog verify --suite http-proxy-smuggling@1.0 \\\n' +
+              '  --target-cmd "python3 adapters/my_proxy_worker.py" \\\n' +
+              '  --out-dir runs/scorecard'
+            ) +
+            '<div class="callout invariant"><span class="callout-title">HERMETIC EXECUTION</span>' +
+            'For untrusted or foreign-toolchain workers, configure container sandboxing in your pipeline YAML. CatDog wraps container nodes with <code>--network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges</code>.</div>'
+        },
+        {
+          id: 'ci-gate',
+          quadrant: 'How-To Guide',
+          title: 'CI gates with explicit evidence',
+          lead: 'By default, static candidates are advisory. Configured dynamic checks block CI on behavioral failures or execution errors, and without a dynamic target CatDog reports advisory-only coverage.',
+          keywords: 'ci gate github action sarif fail-on proven pr comment workflow execution errors',
+          body:
+            '<h2 id="fail-on-modes">Blocking policies (<code>--fail-on</code>)</h2>' +
+            '<p>All three policies block on execution errors (worker crashes, timeouts, zero-case unevaluated suites, or unsupported-case coverage gaps) so broken harnesses never silently pass. Artifacts (<code>catdog.sarif</code>, <code>PR_COMMENT.md</code>, <code>ci_gate_report.json</code>) are written only when you configure <code>--out-dir</code>, <code>--sarif-out</code>, or <code>--pr-comment-out</code>.</p>' +
+            '<div class="table-wrap"><table><thead><tr><th>Mode</th><th>Blocks Merge When</th><th>Recommended Use</th></tr></thead><tbody>' +
+            '<tr><td class="mono-col">proven</td><td>A configured conformance suite or composed pipeline records a behavioral failure or an execution/coverage error.</td><td>Default for PRs (reports <code>advisory_only</code> until <code>--target-cmd</code> or <code>--pipeline</code> is wired).</td></tr>' +
+            '<tr><td class="mono-col">critical-seam</td><td>Any proven finding, execution error, OR diff-scoped critical static candidate appears.</td><td>High-assurance auth, PKI, or sandbox directories.</td></tr>' +
+            '<tr><td class="mono-col">any</td><td>Any proven finding, execution error, OR static candidate at/above <code>--min-severity</code>.</td><td>Scheduled audits or strict release hardening branches.</td></tr>' +
+            '</tbody></table></div>' +
+            '<h2 id="github-action">GitHub Actions workflow</h2>' +
+            '<p><code>catdog init --write-workflow</code> generates an initial advisory-only workflow that uploads <code>catdog.sarif</code> to GitHub Code Scanning (on same-repo runs) and writes <code>PR_COMMENT.md</code> locally; it does not auto-post PR comments. Add <code>--suite ... --target-cmd</code> or <code>--pipeline</code> to enable blocking dynamic checks:</p>' +
+            codeBlock('yaml',
+              'name: CatDog Seam Gate\n' +
+              'on: [pull_request]\n\n' +
+              'jobs:\n' +
+              '  seam-gate:\n' +
+              '    runs-on: ubuntu-latest\n' +
+              '    steps:\n' +
+              '      - uses: actions/checkout@v4\n' +
+              '        with: { fetch-depth: 0 }\n' +
+              '      - uses: actions/setup-python@v5\n' +
+              '        with: { python-version: "3.12" }\n' +
+              '      - uses: dtolnay/rust-toolchain@stable\n' +
+              '      - name: Install and run CatDog\n' +
+              '        run: |\n' +
+              '          git clone --depth 1 --branch v5.6.3 https://github.com/steph4n-gh/catdog.git /tmp/catdog\n' +
+              '          bash /tmp/catdog/scripts/install-catdog.sh --version v5.6.3 --install-dir "$HOME/.local/bin"\n' +
+              '          export PATH="$HOME/.local/bin:$PATH"\n' +
+              '          python3 -m pip install /tmp/catdog\n' +
+              '          # Replace <your-unpack-worker-cmd> with your own NDJSON worker:\n' +
+              '          catdog ci . --base-ref origin/main \\\n' +
+              '            --suite oci-supply-chain --target-cmd "<your-unpack-worker-cmd>" \\\n' +
+              '            --sarif-out catdog.sarif --pr-comment-out PR_COMMENT.md --fail-on proven'
+            ) +
+            '<h2 id="local-repro">Reproduce the exact CI gate locally</h2>' +
+            codeBlock('bash',
+              'catdog ci . --base-ref origin/main \\\n' +
+              '  --suite oci-supply-chain --target-cmd "<your-unpack-worker-cmd>" \\\n' +
+              '  --fail-on proven --sarif-out runs/ci/catdog.sarif \\\n' +
+              '  --pr-comment-out runs/ci/PR_COMMENT.md'
+            )
+        },
+        {
+          id: 'fuzzing',
+          quadrant: 'How-To Guide',
+          title: 'Fuzz a Decider-Executor Pipeline',
+          lead: 'Auto-synthesize harnesses from static seams or surface maps, run verdict-guided differential fuzzing across 9 wire mutators and 11 input grammars, and shrink failing byte streams.',
+          keywords: 'fuzz compose synth mutators shrink grammar stateful toctou',
+          body:
+            '<h2 id="synth-pipeline">1. Synthesize harnesses &amp; pipeline YAML</h2>' +
+            '<p><code>catdog synth</code> converts Cartographer seam candidates (or top <code>catdog surface</code> entries) into persistent NDJSON harnesses, a <code>catdog-pipeline.yaml</code>, and <code>metamorphic_invariants.json</code>.</p>' +
+            codeBlock('bash',
+              'catdog synth /path/to/repo --min-severity high --max-harnesses 6 --out-dir runs/synth'
+            ) +
+            '<h2 id="run-fuzzer">2. Run coverage- &amp; verdict-guided differential fuzzing</h2>' +
+            '<p><code>catdog fuzz</code> instruments Python workers via <code>sys.monitoring</code>/<code>settrace</code>, tracks black-box behavioral signatures for non-Python workers, chains multi-op Rust structural mutators across 9 wire formats, supports persistent <code>--corpus-dir</code> save/resume, and shrinks failing witnesses via <code>minimize_bytes</code>.</p>' +
+            codeBlock('bash',
+              'catdog fuzz runs/synth/catdog-pipeline.yaml \\\n' +
+              '  --grammar url --max-iters 200 --seed 1337 \\\n' +
+              '  --corpus-dir runs/corpus --replay-out runs/replays \\\n' +
+              '  --fail-on-divergence --out-dir runs/fuzz'
+            ) +
+            '<h2 id="toctou-oracle">3. Check symlink-swap TOCTOU &amp; stateful invariants</h2>' +
+            codeBlock('bash',
+              'catdog stateful --mode self-check --rounds 150 --out-dir runs/stateful\n' +
+              '# Also supports --mode toctou-demo to verify check-then-open detection'
+            )
+        },
+        {
+          id: 'cli-reference',
+          quadrant: 'Reference',
+          title: 'CLI Command Reference',
+          lead: 'All 28 subcommands and key flags for the catdog v5.6.3 CLI (verified against catdog.cli.build_parser; run catdog &lt;subcommand&gt; --help for every option).',
+          keywords: 'cli reference scan triage audit verify ci compose stack diff fuzz stateful synth mutate falsify promote manifest hunt packet preflight bundle report init-adapter live-check mcp-audit route-diff replay',
+          body:
+            '<h2 id="core-workflow">Core workflow commands</h2>' +
+            '<div class="table-wrap"><table><thead><tr><th>Command</th><th>Key Flags</th><th>Purpose</th></tr></thead><tbody>' +
+            '<tr><td class="mono-col">catdog init</td><td><code>--out-dir</code>, <code>--write-workflow</code>, <code>--json</code></td><td>Auto-discover L1–L6 stack components, infer Decider-vs-Executor edges, emit <code>catdog-stack.yaml</code>.</td></tr>' +
+            '<tr><td class="mono-col">catdog scan</td><td><code>--lang</code>, <code>--min-severity</code>, <code>--parity-only</code>, <code>--only-rules</code>, <code>--exclude-rules</code>, <code>--no-z3</code></td><td>Run Rust Seam Cartographer (7 languages, def-use, 26 rules, import-aware parity) + Z3 UNSAT pruning → <code>seams.json</code>.</td></tr>' +
+            '<tr><td class="mono-col">catdog surface</td><td><code>--top</code>, <code>--lang</code>, <code>--category</code>, <code>--out</code></td><td>Emit ranked Trust-Boundary Surface Map of security-critical entrypoints.</td></tr>' +
+            '<tr><td class="mono-col">catdog live-check</td><td><code>--http</code>, <code>--proxy</code>, <code>--backend</code>, <code>--target-cmd</code>, <code>--self-check</code>, <code>--replay-out</code></td><td>Execute 5 live HTTP/metamorphic/differential security laws over raw sockets, workers, or callables with minimized witnesses.</td></tr>' +
+            '<tr><td class="mono-col">catdog mcp-audit</td><td><code>--mcp-url</code>, <code>--mcp-cmd</code>, <code>--out-dir</code>, <code>--replay-out</code></td><td>Non-destructive live MCP JSON-RPC 2.0 security audit (stdio or Streamable HTTP/SSE).</td></tr>' +
+            '<tr><td class="mono-col">catdog route-diff</td><td><code>--ingress</code>, <code>--app</code>, <code>--policy-a</code>, <code>--policy-b</code>, <code>--verify-http</code></td><td>Z3 solver checking equivalence within the modeled rules or emitting witnesses between ingress configs and app routes or policies.</td></tr>' +
+            '<tr><td class="mono-col">catdog replay</td><td><code>report_json</code>, <code>--out-dir</code>, <code>--target-url</code></td><td>Emit zero-dependency standalone <code>replay_*.py</code> and <code>replay_*.sh</code> reproducers from any CatDog JSON report.</td></tr>' +
+            '<tr><td class="mono-col">catdog triage</td><td><code>--repo</code>, <code>--top</code>, <code>--out</code></td><td>Stage-2 deterministic pre-triage: demote tested, caller-guarded, schema-validated, and documented non-guarantee seams.</td></tr>' +
+            '<tr><td class="mono-col">catdog audit</td><td><code>--out-dir</code>, <code>--domain</code>, <code>--min-severity</code>, <code>--fail-on-critical</code></td><td>Full push-button pipeline: discovery, Cartographer + Z3, pre-triage, SARIF 2.1.0, Markdown, HTML dashboard.</td></tr>' +
+            '<tr><td class="mono-col">catdog verify</td><td><code>--list</code>, <code>--suite</code>, <code>--http</code>, <code>--target-cmd</code>, <code>--self-check</code>, <code>--replay-out</code></td><td>Execute versioned public seam conformance suites over raw HTTP sockets or NDJSON workers and emit scorecards.</td></tr>' +
+            '<tr><td class="mono-col">catdog ci</td><td><code>--base-ref</code>, <code>--suite</code>, <code>--target-cmd</code>, <code>--pipeline</code>, <code>--fail-on proven</code>, <code>--sarif-out</code></td><td>Diff-aware CI gate with explicit evidence, optionally emitting <code>catdog.sarif</code> and <code>PR_COMMENT.md</code>.</td></tr>' +
+            '</tbody></table></div>' +
+            '<h2 id="dynamic-commands">Differential, fuzzing &amp; verification commands</h2>' +
+            '<div class="table-wrap"><table><thead><tr><th>Command</th><th>Key Flags</th><th>Purpose</th></tr></thead><tbody>' +
+            '<tr><td class="mono-col">catdog compose</td><td><code>pipeline_spec</code>, <code>--list-corpora</code>, <code>--fail-on-divergence</code></td><td>Run 2..N decider/executor/peer workers across built-in polyglot corpora.</td></tr>' +
+            '<tr><td class="mono-col">catdog stack</td><td><code>stack_yaml</code>, <code>--timeout</code>, <code>--fail-on-bypass</code></td><td>Run vertical Bouncer-vs-Building split-brain suite from a <code>stack.yaml</code>.</td></tr>' +
+            '<tr><td class="mono-col">catdog diff</td><td><code>--domain</code>, <code>--adapters</code>, <code>--filter</code>, <code>--fail-on-split</code></td><td>Run persistent NDJSON differential bus across domain adapters.</td></tr>' +
+            '<tr><td class="mono-col">catdog fuzz</td><td><code>--grammar</code>, <code>--max-iters</code>, <code>--seed</code>, <code>--no-minimize</code></td><td>Closed-loop verdict/coverage differential fuzzer with <code>ddmin</code> delta-minimization.</td></tr>' +
+            '<tr><td class="mono-col">catdog stateful</td><td><code>--mode self-check|toctou-demo</code>, <code>--rounds</code></td><td>Live symlink-swap TOCTOU and stateful sequence invariant oracle.</td></tr>' +
+            '<tr><td class="mono-col">catdog synth</td><td><code>--seams</code>, <code>--out-dir</code>, <code>--max-harnesses</code></td><td>Auto-synthesize NDJSON harnesses, <code>catdog-pipeline.yaml</code>, and metamorphic invariants.</td></tr>' +
+            '<tr><td class="mono-col">catdog mutate</td><td><code>--format</code>, <code>--op</code>, <code>--hex</code></td><td>Apply deterministic Rust structural mutations across 9 wire formats.</td></tr>' +
+            '<tr><td class="mono-col">catdog falsify</td><td><code>--cwd</code>, <code>--timeout</code>, <code>cmd...</code></td><td>Run a local unit-test reproducer and confirm RED failure exit status.</td></tr>' +
+            '<tr><td class="mono-col">catdog verify-patch</td><td><code>--target-repo</code>, <code>--patch-file</code>, <code>--repro-cmd</code>, <code>--regression-cmd</code></td><td>Verify RED→GREEN patch behavior inside an isolated temporary clone.</td></tr>' +
+            '<tr><td class="mono-col">catdog promote</td><td><code>--active-dir</code>, <code>--max-hits-per-1k</code>, <code>--dry-run</code></td><td>Run 3-part precision gate (recall + clean-negative + noise cap) on declarative JSON rules.</td></tr>' +
+            '<tr><td class="mono-col">catdog manifest</td><td><code>--repos</code>, <code>--search-dir</code>, <code>--sarif-out</code></td><td>Parse multi-language manifests &amp; docker-compose graphs and correlate cross-repo static seams.</td></tr>' +
+            '<tr><td class="mono-col">catdog report</td><td><code>--seams</code>, <code>--diff-json</code>, <code>--ledger-dir</code>, <code>--out-md</code>, <code>--out-html</code></td><td>Render Markdown and/or HTML dashboard from saved CatDog JSON artifacts.</td></tr>' +
+            '<tr><td class="mono-col">catdog init-adapter</td><td><code>--lang</code>, <code>--out</code></td><td>Scaffold a new persistent NDJSON worker adapter.</td></tr>' +
+            '<tr><td class="mono-col">catdog hunt</td><td><code>--list-cohorts</code>, <code>--triage</code>, <code>--min-cvss</code></td><td>List generic trust-boundary audit archetypes or score verified local finding ledgers.</td></tr>' +
+            '<tr><td class="mono-col">catdog packet</td><td><code>--out-dir</code>, <code>--packet-spec</code>, <code>--ledger-dir</code>, <code>--finding-id</code>, <code>--target-repo</code></td><td>Build local-only disclosure packets (GHSA/VRP/email templates; never transmits).</td></tr>' +
+            '<tr><td class="mono-col">catdog preflight</td><td><code>--runs</code>, <code>--cohorts</code>, <code>--check-upstream</code>, <code>--out-json</code>, <code>--out-md</code></td><td>Local-by-default packet invariant check with optional read-only upstream HEAD, live GitHub PVR probe, No-KYC 4-lane routing, and GHSA overlap check.</td></tr>' +
+            '<tr><td class="mono-col">catdog bundle</td><td><code>--runs</code>, <code>--out</code>, <code>--cohorts</code>, <code>--min-cvss</code>, <code>--include-all</code>, <code>--check-upstream</code></td><td>Export verified local packets grouped by vendor repository across 4 zero-KYC lanes (zero auto-submit).</td></tr>' +
+            '<tr><td class="mono-col">catdog tracker</td><td><code>seed</code>, <code>update</code>, <code>actions</code>, <code>render-ledger</code></td><td>Local 7-day ack / 30-day fix coordinated-disclosure clock tracker and opsec-safe aggregate ledger renderer for <a href="disclosure.html">disclosure.html</a>.</td></tr>' +
+            '</tbody></table></div>'
+        },
+        {
+          id: 'conformance-suites',
+          quadrant: 'Reference',
+          title: 'Public Conformance Suites',
+          lead: 'Registry of all 6 versioned seam conformance suites (62 cases across L1 Edge through L5 WASI & MCP boundaries).',
+          keywords: 'suites registry http-proxy-smuggling oidc-saml-authn rls-authz-metamorphic oci-supply-chain wasi-sandbox mcp-server verify partial conformant unevaluated',
+          body:
+            '<h2 id="suite-catalog">Installed registry (<code>catdog/data/suites/registry.json</code>)</h2>' +
+            '<div class="table-wrap"><table><thead><tr><th>Suite ID</th><th>Layer</th><th>Cases</th><th>Specifications</th><th>Scope</th></tr></thead><tbody>' +
+            '<tr><td class="mono-col">http-proxy-smuggling@1.0</td><td><span class="badge-inline">L1_EDGE</span></td><td class="mono-col">12</td><td>RFC 9112, RFC 3986, WHATWG URL</td><td>HTTP/1.1 proxy smuggling &amp; URL authority canonicalization (10 raw-HTTP cases; 2 URL-parser cases require a worker)</td></tr>' +
+            '<tr><td class="mono-col">oidc-saml-authn@1.0</td><td><span class="badge-inline">L2_AUTHN</span></td><td class="mono-col">10</td><td>RFC 7519, SAML 2.0, WebAuthn L3, RFC 6960, X.690</td><td>OIDC, SAML 2.0, WebAuthn &amp; PKI cryptographic binding</td></tr>' +
+            '<tr><td class="mono-col">rls-authz-metamorphic@1.0</td><td><span class="badge-inline">L3_POLICY</span></td><td class="mono-col">10</td><td>RFC 8259, YAML 1.2, Zanzibar/Cedar/Rego</td><td>Policy, RBAC/ReBAC &amp; serialization metamorphic AuthZ invariants</td></tr>' +
+            '<tr><td class="mono-col">oci-supply-chain@1.0</td><td><span class="badge-inline">L4_SUPPLY_CHAIN</span></td><td class="mono-col">10</td><td>OCI Image v1.1, POSIX PAX/USTAR, YAML 1.2</td><td>OCI image, TAR archive &amp; supply-chain admission parity</td></tr>' +
+            '<tr><td class="mono-col">wasi-sandbox@1.0</td><td><span class="badge-inline">L5_SANDBOX_AI</span></td><td class="mono-col">10</td><td>WASI preview1/preview2, POSIX openat2/O_NOFOLLOW</td><td>Preopen filesystem sandbox &amp; read-only mount confinement</td></tr>' +
+            '<tr><td class="mono-col">mcp-server@1.0</td><td><span class="badge-inline">L5_SANDBOX_AI</span></td><td class="mono-col">10</td><td>MCP 2025-03-26, RFC 9728, RFC 8707</td><td>MCP origin, host, session &amp; protected-resource metadata boundary</td></tr>' +
+            '</tbody></table></div>' +
+            '<h2 id="scorecards">Scorecard statuses &amp; exit codes</h2>' +
+            '<p>Passing <code>--out-dir</code> writes a JSON scorecard, Markdown summary, and self-contained HTML scorecard. Every scorecard records <code>status</code>, <code>executed_cases</code>, <code>skipped_cases</code>, <code>error_cases</code>, and <code>full_suite_conformant</code>:</p>' +
+            '<ul>' +
+            '<li><code>CONFORMANT</code> (exit <code>0</code>): all suite cases executed and passed.</li>' +
+            '<li><code>PARTIAL_CONFORMANT</code>: in <code>--http</code> mode, all eligible raw-HTTP cases passed while non-HTTP cases were skipped by the HTTP driver (exit <code>0</code>, <code>full_suite_conformant: false</code>; e.g. 10/12 on <code>http-proxy-smuggling@1.0</code>). In <code>--target-cmd</code> worker mode, worker-returned <code>UNSUPPORTED</code> cases never earn conformance credit (<code>conformant: false</code>, exit <code>1</code>, and CI blocks).</li>' +
+            '<li><code>NON_CONFORMANT</code> / <code>ERROR</code> (exit <code>1</code>): one or more executed cases failed behaviorally or hit transport, timeout, or worker errors.</li>' +
+            '<li><code>UNEVALUATED</code> (exit <code>2</code>, <code>score_pct: null</code>): zero cases executed (for example, running a non-HTTP suite with <code>--http</code> or a worker returning <code>UNSUPPORTED</code> for every case).</li>' +
+            '</ul>' +
+            codeBlock('bash',
+              'catdog verify --suite mcp-server@1.0 --self-check --out-dir runs/mcp-scorecard\n' +
+              '# Replace <your-worker-cmd> with your persistent NDJSON adapter:\n' +
+              'catdog verify --suite-path ./custom-suite.json --target-cmd "<your-worker-cmd>"'
+            )
+        },
+        {
+          id: 'mcp-server',
+          quadrant: 'Reference',
+          title: 'MCP Server Tools (21)',
+          lead: 'Expose CatDog to local coding and security agents over JSON-RPC 2.0 stdio (no external MCP SDK dependency) with --workspace-root path confinement and opt-in --allow-exec gating.',
+          keywords: 'mcp server json-rpc stdio workspace-root allow-exec tools agent catdog-mcp route-diff replay http',
+          body:
+            '<h2 id="registration">Client configuration</h2>' +
+            '<p><code>catdog-mcp</code> confines every file/directory path argument inside <code>--workspace-root</code> and disables tools/parameters that run caller-supplied commands, pipeline specs, or live network probes (<code>catdog_falsify</code>, <code>catdog_compose</code>, <code>catdog_fuzz</code>, <code>catdog_http_live_check</code>, <code>catdog_mcp_audit</code>, <code>target_cmd</code>, <code>worker_b_cmd</code>, <code>python_callable</code>, <code>pipeline_spec</code>, <code>http_url</code>, <code>verify_http</code>) unless <code>--allow-exec</code> is explicitly passed.</p>' +
+            codeBlock('json',
+              '{\n' +
+              '  "mcpServers": {\n' +
+              '    "catdog": {\n' +
+              '      "command": "catdog-mcp",\n' +
+              '      "args": ["--workspace-root", "/path/to/workspace"]\n' +
+              '    }\n' +
+              '  }\n' +
+              '}'
+            ) +
+            '<h2 id="tool-catalog">Exposed tool catalog (21 tools)</h2>' +
+            '<div class="table-wrap"><table><thead><tr><th>Tool Name</th><th>Required Args</th><th>Action</th></tr></thead><tbody>' +
+            '<tr><td class="mono-col">catdog_scan</td><td><code>target_dir</code></td><td>Run Rust Seam Cartographer + Z3 solver on a repository.</td></tr>' +
+            '<tr><td class="mono-col">catdog_parity</td><td><code>target_dir</code></td><td>Run import/receiver-aware 4-hop cross-file Sink-to-Guard Parity Graph only.</td></tr>' +
+            '<tr><td class="mono-col">catdog_surface_map</td><td><code>target_dir</code></td><td>Emit ranked Trust-Boundary Surface Map across 8 entrypoint categories.</td></tr>' +
+            '<tr><td class="mono-col">catdog_live_check</td><td>—</td><td>Run 5 live metamorphic &amp; differential laws against a worker, pair, callable, or self-check target.</td></tr>' +
+            '<tr><td class="mono-col">catdog_http_live_check</td><td>—</td><td>Send raw-socket HTTP/1.1 probes (single-endpoint or proxy-vs-backend diff; requires <code>--allow-exec</code>).</td></tr>' +
+            '<tr><td class="mono-col">catdog_mcp_audit</td><td>—</td><td>Run non-destructive live MCP security audit over stdio or HTTP/SSE (requires <code>--allow-exec</code>).</td></tr>' +
+            '<tr><td class="mono-col">catdog_route_diff</td><td>—</td><td>Z3 solver checking equivalence within the modeled rules or emitting witnesses between ingress configs and app routes or policies.</td></tr>' +
+            '<tr><td class="mono-col">catdog_replay</td><td><code>report_json</code>, <code>out_dir</code></td><td>Generate zero-dependency standalone <code>replay_*.py</code> and <code>replay_*.sh</code> scripts from any CatDog report.</td></tr>' +
+            '<tr><td class="mono-col">catdog_triage</td><td><code>target_dir</code></td><td>Stage-2 deterministic pre-triage demotion (including doc-intent non-guarantees) and top-N shortlisting.</td></tr>' +
+            '<tr><td class="mono-col">catdog_audit</td><td><code>target_dir</code>, <code>out_dir</code></td><td>Full scan + Z3 + optional diff + Stage-4 queue + reports.</td></tr>' +
+            '<tr><td class="mono-col">catdog_init_stack</td><td><code>project_dir</code></td><td>Auto-discover L1–L6 stack components and emit <code>catdog-stack.yaml</code>.</td></tr>' +
+            '<tr><td class="mono-col">catdog_verify_suite</td><td>—</td><td>List or execute versioned public seam conformance suites (NDJSON worker or live <code>http_url</code>).</td></tr>' +
+            '<tr><td class="mono-col">catdog_ci_gate</td><td><code>repo_dir</code></td><td>Diff-aware CI gate with explicit evidence, SARIF 2.1.0, and <code>PR_COMMENT.md</code>.</td></tr>' +
+            '<tr><td class="mono-col">catdog_diff</td><td><code>domain</code></td><td>Run persistent multi-language NDJSON domain differential sweep.</td></tr>' +
+            '<tr><td class="mono-col">catdog_compose</td><td><code>pipeline_spec</code></td><td>Execute 2..N decider/executor/peer pipeline spec.</td></tr>' +
+            '<tr><td class="mono-col">catdog_fuzz</td><td><code>pipeline_spec</code></td><td>Closed-loop coverage/verdict differential fuzzer with persistent corpus and witness shrinking.</td></tr>' +
+            '<tr><td class="mono-col">catdog_stateful</td><td>—</td><td>Live symlink-swap TOCTOU oracle self-check or demo.</td></tr>' +
+            '<tr><td class="mono-col">catdog_synth_harness</td><td><code>target_repo</code>, <code>out_dir</code></td><td>Synthesize framework-aware runnable harnesses, NDJSON wrappers, and <code>catdog-pipeline.yaml</code>.</td></tr>' +
+            '<tr><td class="mono-col">catdog_mutate</td><td><code>format</code>, <code>op</code>, <code>hex</code></td><td>Apply deterministic Rust mutation across 9 wire formats.</td></tr>' +
+            '<tr><td class="mono-col">catdog_falsify</td><td><code>cmd</code></td><td>Execute local unit-test reproducer and verify RED/GREEN exit status.</td></tr>' +
+            '<tr><td class="mono-col">catdog_manifest_stack</td><td><code>target_dir</code> / <code>repos</code></td><td>Parse multi-language manifests &amp; docker-compose graphs and correlate cross-repo seams.</td></tr>' +
+            '</tbody></table></div>'
+        },
+        {
+          id: 'seam-model',
+          quadrant: 'Explanation',
+          title: 'The Seam Model: Decider vs Executor',
+          lead: 'Why two individually valid components fail together, and how CatDog pairs static cartography with runtime checks and explicit evidence reporting.',
+          keywords: 'seam model decider executor architecture z3 pre-triage parity graph explanation',
+          body:
+            '<h2 id="two-heads">Two heads sharing one spine</h2>' +
+            '<p>Most real-world security bypasses do not crash a binary and do not flow untrusted input straight into <code>eval()</code>. Instead, they exploit disagreement between two components:</p>' +
+            '<ul>' +
+            '<li><strong>Side A (Decider):</strong> parses a request, token, archive header, or policy context and issues <code>ALLOW</code>.</li>' +
+            '<li><strong>Side B (Executor):</strong> re-parses the same bytes — or relies on a fallback branch, omitted sibling guard, or kernel symlink resolution — and executes a privileged action.</li>' +
+            '</ul>' +
+            '<h2 id="three-layers">Three verification layers</h2>' +
+            '<ol>' +
+            '<li><strong>Static Cartography + Z3:</strong> The Rust Cartographer parses 7 languages into a uniform function IR, checks 26 general structural rules and cross-file sink-to-guard parity (up to 4-hop guard propagation, 2-hop sink reach), and sends boolean, dense-real (or signed-int sentinel), and string-equality obligations to Z3 to prune explicit UNSAT false positives and fail closed on unsupported or stateful syntax.</li>' +
+            '<li><strong>Deterministic Stage-2 Pre-Triage:</strong> Before an engineer reads a single line, <code>catdog triage</code> demotes behaviors covered by co-located unit tests, delegates guarded by 1-hop callers, and handlers fronted by boundary schemas.</li>' +
+            '<li><strong>Runtime checks:</strong> Conformance suites (<code>catdog verify</code>), direct HTTP and MCP checks (<code>catdog live-check</code>, <code>catdog mcp-audit</code>), composed NDJSON workers (<code>catdog compose</code> / <code>catdog fuzz</code>), and stateful TOCTOU races (<code>catdog stateful</code>) evaluate real inputs and record explicit behavioral failures or execution errors.</li>' +
+            '</ol>' +
+            '<div class="callout advisory"><span class="callout-title">WHY PROVEN, ERRORS, AND ADVISORY STAY SEPARATE</span>' +
+            'Static analysis can spot a missing guard in milliseconds, but blocking PRs on unverified heuristics trains engineers to ignore security checks. By default, static candidates stay advisory while configured runtime checks block CI on behavioral failures or execution errors — and report advisory-only coverage when no dynamic target is configured.</div>'
+        }
+      ];
+
+      var docRoot = document.getElementById('docRoot');
+      var docPager = document.getElementById('docPager');
+      var tocList = document.getElementById('tocList');
+      var navItems = Array.prototype.slice.call(document.querySelectorAll('.nav-item'));
+      var activeDocId = null;
+
+      function wireCopyButtons() {
+        docRoot.querySelectorAll('.copy-code-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var codeEl = btn.closest('.code-block').querySelector('code');
+            var txt = codeEl ? codeEl.textContent : '';
+            function setCopyFeedback(label, ok) {
+              btn.textContent = label;
+              btn.classList.toggle('copied', !!ok);
+              setTimeout(function () {
+                btn.textContent = 'Copy';
+                btn.classList.remove('copied');
+              }, 1400);
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(txt).then(
+                function () { setCopyFeedback('Copied', true); },
+                function () { setCopyFeedback('Copy failed', false); }
+              );
+            } else {
+              setCopyFeedback('Copy failed', false);
+            }
+          });
+        });
+      }
+
+      function findDocForSection(sectionId) {
+        if (!sectionId) return null;
+        var needle = 'id="' + sectionId + '"';
+        for (var i = 0; i < DOCS.length; i++) {
+          if (DOCS[i].body.indexOf(needle) !== -1) return DOCS[i].id;
+        }
+        return null;
+      }
+
+      function renderDoc(id, opts) {
+        opts = opts || {};
+        var idx = DOCS.findIndex(function (d) { return d.id === id; });
+        if (idx === -1) idx = 0;
+        var doc = DOCS[idx];
+        activeDocId = doc.id;
+
+        if (opts.updateHash !== false && window.location.hash !== '#' + doc.id) {
+          try {
+            window.history.replaceState(null, '', '#' + doc.id);
+          } catch (_) {
+            window.location.hash = doc.id;
+          }
+        }
+
+        navItems.forEach(function (btn) {
+          if (btn.getAttribute('data-doc') === doc.id) {
+            btn.setAttribute('aria-current', 'page');
+          } else {
+            btn.removeAttribute('aria-current');
+          }
+        });
+
+        docRoot.innerHTML =
+          '<div class="doc-breadcrumb">' +
+          '<span class="quadrant-tag">' + doc.quadrant + '</span>' +
+          '<span>/</span><span>' + doc.id + '</span>' +
+          '</div>' +
+          '<h1>' + doc.title + '</h1>' +
+          '<p class="doc-lead">' + doc.lead + '</p>' +
+          doc.body;
+
+        // Rebuild right-hand On-Page TOC from active H2s
+        tocList.innerHTML = '';
+        docRoot.querySelectorAll('h2[id]').forEach(function (h2) {
+          var li = document.createElement('li');
+          var a = document.createElement('a');
+          a.href = '#' + h2.id;
+          a.textContent = h2.textContent.replace(/^\d+\s*/, '');
+          li.appendChild(a);
+          tocList.appendChild(li);
+        });
+
+        // Prev / Next Pager
+        var prev = idx > 0 ? DOCS[idx - 1] : null;
+        var next = idx < DOCS.length - 1 ? DOCS[idx + 1] : null;
+        docPager.innerHTML =
+          (prev
+            ? '<button class="pager-btn" type="button" data-jump="' + prev.id + '"><span class="pager-dir">← PREVIOUS</span><span class="pager-title">' + prev.title + '</span></button>'
+            : '<div></div>') +
+          (next
+            ? '<button class="pager-btn next" type="button" data-jump="' + next.id + '"><span class="pager-dir">NEXT →</span><span class="pager-title">' + next.title + '</span></button>'
+            : '<div></div>');
+
+        docPager.querySelectorAll('[data-jump]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            renderDoc(b.getAttribute('data-jump'));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+
+        wireCopyButtons();
+      }
+
+      function syncFromHash() {
+        var raw = (window.location.hash || '').replace(/^#/, '');
+        if (!raw) {
+          renderDoc('quickstart', { updateHash: false });
+          return;
+        }
+        var direct = DOCS.find(function (d) { return d.id === raw; });
+        if (direct) {
+          renderDoc(direct.id, { updateHash: false });
+          return;
+        }
+        var owner = findDocForSection(raw);
+        if (owner) {
+          if (activeDocId !== owner) {
+            renderDoc(owner, { updateHash: false });
+          }
+          var targetEl = document.getElementById(raw);
+          if (targetEl && targetEl.scrollIntoView) {
+            targetEl.scrollIntoView({ behavior: 'auto' });
+          }
+          return;
+        }
+        renderDoc('quickstart', { updateHash: false });
+      }
+
+      navItems.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          renderDoc(btn.getAttribute('data-doc'));
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      window.addEventListener('hashchange', syncFromHash);
+
+      // Live Search Modal (⌘K / Ctrl+K / /) with Focus Containment & Restoration
+      var searchBackdrop = document.getElementById('searchBackdrop');
+      var searchModal = searchBackdrop ? searchBackdrop.querySelector('.search-modal') : null;
+      var searchInput = document.getElementById('searchInput');
+      var searchResults = document.getElementById('searchResults');
+      var openSearchBtn = document.getElementById('openSearch');
+      var lastFocusedBeforeSearch = null;
+
+      function getModalFocusables() {
+        if (!searchModal) return [];
+        return Array.prototype.slice.call(
+          searchModal.querySelectorAll('input, button, a[href], [tabindex]:not([tabindex="-1"])')
+        ).filter(function (el) { return !el.disabled && el.offsetParent !== null; });
+      }
+
+      function renderSearchHits(q) {
+        var term = (q || '').trim().toLowerCase();
+        var matches = DOCS.filter(function (d) {
+          if (!term) return true;
+          return (
+            d.title.toLowerCase().indexOf(term) !== -1 ||
+            d.lead.toLowerCase().indexOf(term) !== -1 ||
+            d.keywords.toLowerCase().indexOf(term) !== -1 ||
+            d.quadrant.toLowerCase().indexOf(term) !== -1
+          );
+        });
+        if (!matches.length) {
+          searchResults.innerHTML = '<div class="search-empty">No matching docs for "' + term.replace(/</g, '&lt;') + '".</div>';
+          return;
+        }
+        searchResults.innerHTML = matches.map(function (d) {
+          return (
+            '<button class="search-hit" type="button" data-hit="' + d.id + '">' +
+            '<span><strong>' + d.title + '</strong><span class="search-hit-sub">' + d.lead.slice(0, 88) + '</span></span>' +
+            '<span class="badge-inline">' + d.quadrant.toUpperCase() + '</span>' +
+            '</button>'
+          );
+        }).join('');
+        searchResults.querySelectorAll('[data-hit]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            renderDoc(b.getAttribute('data-hit'));
+            closeSearch(false);
+            var heading = docRoot.querySelector('h1');
+            if (heading) {
+              heading.setAttribute('tabindex', '-1');
+              heading.focus({ preventScroll: true });
+            } else if (docRoot) {
+              docRoot.setAttribute('tabindex', '-1');
+              docRoot.focus({ preventScroll: true });
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+      }
+
+      function openSearch() {
+        if (!searchBackdrop.hidden) {
+          searchInput.focus();
+          return;
+        }
+        lastFocusedBeforeSearch = document.activeElement;
+        searchBackdrop.hidden = false;
+        searchInput.value = '';
+        renderSearchHits('');
+        setTimeout(function () { searchInput.focus(); }, 20);
+      }
+      function closeSearch(restoreFocus) {
+        searchBackdrop.hidden = true;
+        if (restoreFocus !== false && lastFocusedBeforeSearch && typeof lastFocusedBeforeSearch.focus === 'function') {
+          lastFocusedBeforeSearch.focus();
+        }
+        lastFocusedBeforeSearch = null;
+      }
+
+      if (openSearchBtn) openSearchBtn.addEventListener('click', openSearch);
+      if (searchBackdrop) {
+        searchBackdrop.addEventListener('click', function (e) {
+          if (e.target === searchBackdrop) closeSearch(true);
+        });
+      }
+      if (searchInput) {
+        searchInput.addEventListener('input', function () { renderSearchHits(searchInput.value); });
+      }
+      document.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          openSearch();
+        } else if (e.key === '/' && searchBackdrop.hidden && document.activeElement && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          openSearch();
+        } else if (e.key === 'Escape' && !searchBackdrop.hidden) {
+          e.preventDefault();
+          closeSearch(true);
+        } else if (e.key === 'Tab' && !searchBackdrop.hidden) {
+          var focusables = getModalFocusables();
+          if (focusables.length) {
+            var first = focusables[0];
+            var last = focusables[focusables.length - 1];
+            if (e.shiftKey && (document.activeElement === first || !searchModal.contains(document.activeElement))) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && (document.activeElement === last || !searchModal.contains(document.activeElement))) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
+        }
+      });
+
+      syncFromHash();
+    })();
+  </script>
+</body>
+</html>

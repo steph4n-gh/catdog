@@ -1,0 +1,132 @@
+name: CatDog Differential, Conformance & PR Gate
+description: Run CatDog CI Gate (SARIF 2.1.0 + PR comment), public conformance suites, composed pipelines, differential fuzzing, or full seam audit.
+inputs:
+  catdog-root:
+    description: Optional path to a built CatDog checkout (ignored when `catdog` is already on PATH)
+    required: false
+    default: "."
+  mode:
+    description: Execution mode (ci | verify | compose | fuzz | audit)
+    required: false
+    default: "ci"
+  target-dir:
+    description: Target repository directory
+    required: false
+    default: "."
+  base-ref:
+    description: Git base ref for diff-aware PR CI gate (e.g. origin/main)
+    required: false
+    default: ""
+  suite:
+    description: Conformance suite ID (requires target-cmd in ci mode)
+    required: false
+    default: ""
+  target-cmd:
+    description: Persistent NDJSON worker command to verify against suite in ci/verify mode
+    required: false
+    default: ""
+  pipeline-spec:
+    description: Optional YAML/JSON composed pipeline spec for ci/compose/fuzz modes
+    required: false
+    default: ""
+  domain:
+    description: Optional domain differential pack for audit mode (e.g. splitbrain)
+    required: false
+    default: ""
+  min-severity:
+    description: Minimum severity threshold (low, medium, high, critical)
+    required: false
+    default: "high"
+  out-dir:
+    description: Output directory for CatDog artifacts
+    required: false
+    default: "catdog-artifacts"
+  sarif-file:
+    description: Output path for GitHub Code Scanning SARIF 2.1.0 file (ci mode)
+    required: false
+    default: "catdog.sarif"
+  fail-on:
+    description: Failure policy for ci mode (proven | critical-seam | any).
+    required: false
+    default: "proven"
+  fail-on-critical:
+    description: Legacy audit-mode flag (true/false)
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Run CatDog
+      shell: bash
+      env:
+        INPUT_CATDOG_ROOT: ${{ inputs.catdog-root }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_TARGET_DIR: ${{ inputs.target-dir }}
+        INPUT_BASE_REF: ${{ inputs.base-ref }}
+        INPUT_SUITE: ${{ inputs.suite }}
+        INPUT_TARGET_CMD: ${{ inputs.target-cmd }}
+        INPUT_PIPELINE_SPEC: ${{ inputs.pipeline-spec }}
+        INPUT_DOMAIN: ${{ inputs.domain }}
+        INPUT_MIN_SEVERITY: ${{ inputs.min-severity }}
+        INPUT_OUT_DIR: ${{ inputs.out-dir }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_FAIL_ON_CRITICAL: ${{ inputs.fail-on-critical }}
+      run: |
+        set -euo pipefail
+        if command -v catdog >/dev/null 2>&1; then
+          BIN="$(command -v catdog)"
+        elif [ -x "${INPUT_CATDOG_ROOT}/bin/catdog" ]; then
+          BIN="${INPUT_CATDOG_ROOT}/bin/catdog"
+        else
+          echo "error: catdog CLI not found on PATH or at ${INPUT_CATDOG_ROOT}/bin/catdog" >&2
+          exit 2
+        fi
+
+        case "$INPUT_MODE" in
+          ci)
+            ARGS=(ci "$INPUT_TARGET_DIR" --out-dir "$INPUT_OUT_DIR" --sarif-out "$INPUT_SARIF_FILE" --min-severity "$INPUT_MIN_SEVERITY" --fail-on "$INPUT_FAIL_ON")
+            if [ -n "$INPUT_BASE_REF" ]; then
+              ARGS+=(--base-ref "$INPUT_BASE_REF")
+            fi
+            if [ -n "$INPUT_SUITE" ]; then
+              ARGS+=(--suite "$INPUT_SUITE")
+            fi
+            if [ -n "$INPUT_TARGET_CMD" ]; then
+              ARGS+=(--target-cmd "$INPUT_TARGET_CMD")
+            fi
+            if [ -n "$INPUT_PIPELINE_SPEC" ]; then
+              ARGS+=(--pipeline "$INPUT_PIPELINE_SPEC")
+            fi
+            "$BIN" "${ARGS[@]}"
+            ;;
+          verify)
+            SUITE="${INPUT_SUITE:-oci-supply-chain}"
+            if [ -n "$INPUT_TARGET_CMD" ]; then
+              "$BIN" verify --suite "$SUITE" --target-cmd "$INPUT_TARGET_CMD" --out-dir "$INPUT_OUT_DIR"
+            else
+              "$BIN" verify --suite "$SUITE" --self-check --out-dir "$INPUT_OUT_DIR"
+            fi
+            ;;
+          compose)
+            "$BIN" compose "$INPUT_PIPELINE_SPEC" --out-dir "$INPUT_OUT_DIR" --fail-on-divergence
+            ;;
+          fuzz)
+            "$BIN" fuzz "$INPUT_PIPELINE_SPEC" --out-dir "$INPUT_OUT_DIR" --fail-on-divergence
+            ;;
+          audit)
+            ARGS=(audit "$INPUT_TARGET_DIR" --out-dir "$INPUT_OUT_DIR" --min-severity "$INPUT_MIN_SEVERITY")
+            if [ -n "$INPUT_DOMAIN" ]; then
+              ARGS+=(--domain "$INPUT_DOMAIN")
+            fi
+            if [ "$INPUT_FAIL_ON_CRITICAL" = "true" ]; then
+              ARGS+=(--fail-on-critical)
+            fi
+            "$BIN" "${ARGS[@]}"
+            ;;
+          *)
+            echo "error: unsupported mode: $INPUT_MODE" >&2
+            exit 2
+            ;;
+        esac

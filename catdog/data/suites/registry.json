@@ -1,0 +1,59 @@
+{
+  "schema_version": "2.5",
+  "suites": [
+    {
+      "suite_id": "http-proxy-smuggling",
+      "version": "1.0",
+      "title": "HTTP/1.1 Proxy Smuggling & URL Authority Canonicalization",
+      "layer": "L1_EDGE",
+      "path": "http-proxy-smuggling/suite.json",
+      "spec_refs": ["RFC 9112", "RFC 3986", "WHATWG URL"],
+      "case_count": 12
+    },
+    {
+      "suite_id": "oci-supply-chain",
+      "version": "1.0",
+      "title": "OCI Image / TAR Archive / Supply-Chain Admission Parity",
+      "layer": "L4_SUPPLY_CHAIN",
+      "path": "oci-supply-chain/suite.json",
+      "spec_refs": ["OCI Image Spec v1.1", "POSIX.1-2001 PAX/USTAR", "YAML 1.2"],
+      "case_count": 10
+    },
+    {
+      "suite_id": "wasi-sandbox",
+      "version": "1.0",
+      "title": "WASI / Preopen Filesystem Sandbox & Read-Only Mount Confinement",
+      "layer": "L5_SANDBOX_AI",
+      "path": "wasi-sandbox/suite.json",
+      "spec_refs": ["WASI preview1/preview2", "POSIX openat2/O_NOFOLLOW"],
+      "case_count": 10
+    },
+    {
+      "suite_id": "mcp-server",
+      "version": "1.0",
+      "title": "Model Context Protocol (MCP) Origin, Host, Session & PRM Boundary",
+      "layer": "L5_SANDBOX_AI",
+      "path": "mcp-server/suite.json",
+      "spec_refs": ["MCP 2025-03-26", "RFC 9728", "RFC 8707"],
+      "case_count": 10
+    },
+    {
+      "suite_id": "oidc-saml-authn",
+      "version": "1.0",
+      "title": "OIDC, SAML 2.0, WebAuthn & PKI Cryptographic Binding",
+      "layer": "L2_AUTHN",
+      "path": "oidc-saml-authn/suite.json",
+      "spec_refs": ["RFC 7519", "SAML 2.0 Core", "W3C WebAuthn L3", "RFC 6960", "X.690 DER"],
+      "case_count": 10
+    },
+    {
+      "suite_id": "rls-authz-metamorphic",
+      "version": "1.0",
+      "title": "Policy, RBAC/ReBAC & Serialization Metamorphic AuthZ Invariants",
+      "layer": "L3_POLICY",
+      "path": "rls-authz-metamorphic/suite.json",
+      "spec_refs": ["RFC 8259", "YAML 1.2", "Zanzibar/Cedar/Rego"],
+      "case_count": 10
+    }
+  ]
+}

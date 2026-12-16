@@ -1,0 +1,51 @@
+name: k8s-policy-to-runtime-splitbrain
+probes_module: domains.splitbrain.probes
+
+bouncers:
+  - adapter_id: bouncer-opa
+    language: go
+    cmd: ["domains/splitbrain/adapters/go_suite/splitbrain_go", "--mode", "bouncer-opa"]
+    cwd: "."
+  - adapter_id: bouncer-cel
+    language: go
+    cmd: ["domains/splitbrain/adapters/go_suite/splitbrain_go", "--mode", "bouncer-cel"]
+    cwd: "."
+  - adapter_id: bouncer-pyyaml
+    language: python
+    cmd: ["python3", "domains/splitbrain/adapters/py_bouncer/adapter.py"]
+    cwd: "."
+
+buildings:
+  - adapter_id: building-k8s-api
+    language: go
+    cmd: ["domains/splitbrain/adapters/go_suite/splitbrain_go", "--mode", "building-k8s-api"]
+    cwd: "."
+  - adapter_id: building-go-struct
+    language: go
+    cmd: ["domains/splitbrain/adapters/go_suite/splitbrain_go", "--mode", "building-go-struct"]
+    cwd: "."
+  - adapter_id: building-node-js
+    language: javascript
+    cmd: ["node", "domains/splitbrain/adapters/node_building/adapter.mjs"]
+    cwd: "."
+
+# Optional automatic seed mutations powered by Rust `catdog-mutators` (yaml + json):
+seed_manifests:
+  - format: yaml
+    kind: k8s_pod
+    mutate_ops: ["bool_yes", "bool_on", "octal_0o0", "multi_doc_append"]
+    content: |
+      apiVersion: v1
+      kind: Pod
+      spec:
+        hostNetwork: true
+        containers:
+          - name: seed-app
+            image: corp.io/app:1.0
+            securityContext:
+              privileged: true
+              runAsUser: 0
+  - format: json
+    kind: authz_req
+    mutate_ops: ["unicode_fold_key"]
+    content: '{"user":"mallory","role":"viewer","isAdmin":true,"uid":1000}'

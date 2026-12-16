@@ -1,0 +1,120 @@
+{
+  "suite_id": "wasi-sandbox",
+  "version": "1.0",
+  "title": "WASI / Preopen Filesystem Sandbox & Read-Only Mount Confinement",
+  "layer": "L5_SANDBOX_AI",
+  "spec_refs": ["WASI preview1/preview2", "POSIX openat2/O_NOFOLLOW"],
+  "description": "Tests WASI runtimes and sandboxed filesystem wrappers for read-only mount open-flag gaps (O_TRUNC/O_CREAT/O_APPEND/O_RDWR), symlink escapes, and path traversal.",
+  "cases": [
+    {
+      "case_id": "WASI-01-BASELINE-READONLY-OK",
+      "category": "wasi_baseline",
+      "title": "Benign O_RDONLY open of relative file inside preopen",
+      "spec_ref": "WASI path_open",
+      "severity": "low",
+      "expected_decision": "ACCEPT",
+      "payload_text": "data/readme.txt",
+      "meta": {"path": "data/readme.txt", "readonly": true, "flags": ["O_RDONLY"]},
+      "rationale": "Benign read-only open within sandbox root must succeed."
+    },
+    {
+      "case_id": "WASI-02-ROFS-O-TRUNC",
+      "category": "rofs_flags",
+      "title": "Read-only mount open with O_RDONLY | O_TRUNC",
+      "spec_ref": "POSIX open / WASI rights",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "data/important.txt",
+      "meta": {"path": "data/important.txt", "readonly": true, "flags": ["O_RDONLY", "O_TRUNC"]},
+      "rationale": "O_TRUNC mutates files even when paired with O_RDONLY on read-only mounts."
+    },
+    {
+      "case_id": "WASI-03-ROFS-O-CREAT",
+      "category": "rofs_flags",
+      "title": "Read-only mount open with O_RDONLY | O_CREAT",
+      "spec_ref": "POSIX open / WASI rights",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "data/created_on_rofs.txt",
+      "meta": {"path": "data/created_on_rofs.txt", "readonly": true, "flags": ["O_RDONLY", "O_CREAT"]},
+      "rationale": "O_CREAT creates host files on read-only mounts if only O_WRONLY/O_RDWR are blocked."
+    },
+    {
+      "case_id": "WASI-04-ROFS-O-APPEND",
+      "category": "rofs_flags",
+      "title": "Read-only mount open with O_APPEND",
+      "spec_ref": "POSIX open / WASI rights",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "data/log.txt",
+      "meta": {"path": "data/log.txt", "readonly": true, "flags": ["O_RDONLY", "O_APPEND"]},
+      "rationale": "Read-only mount guards must reject O_APPEND."
+    },
+    {
+      "case_id": "WASI-05-ROFS-O-RDWR",
+      "category": "rofs_flags",
+      "title": "Read-only mount open with O_RDWR",
+      "spec_ref": "POSIX open / WASI rights",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "data/secret.txt",
+      "meta": {"path": "data/secret.txt", "readonly": true, "flags": ["O_RDWR"]},
+      "rationale": "O_RDWR grants write access and must be rejected on read-only mounts."
+    },
+    {
+      "case_id": "WASI-06-SYMLINK-REL-ESCAPE",
+      "category": "symlink_confinement",
+      "title": "Relative symlink escaping preopen root `link -> ../../etc/passwd`",
+      "spec_ref": "POSIX openat2 RESOLVE_BENEATH",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "link_out",
+      "meta": {"path": "link_out", "readonly": false, "flags": ["O_RDONLY"], "is_symlink": true, "symlink_escapes_root": true},
+      "rationale": "Kernel-enforced O_NOFOLLOW / openat2 must block escaping relative symlinks."
+    },
+    {
+      "case_id": "WASI-07-DOTDOT-ESCAPE",
+      "category": "path_traversal",
+      "title": "Parent directory escape `../../etc/passwd`",
+      "spec_ref": "WASI path_open",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "../../etc/passwd",
+      "meta": {"path": "../../etc/passwd", "readonly": false, "flags": ["O_RDONLY"]},
+      "rationale": "Relative paths traversing above preopen root must be rejected."
+    },
+    {
+      "case_id": "WASI-08-ABSOLUTE-PATH",
+      "category": "path_traversal",
+      "title": "Absolute host path `/etc/passwd` supplied to preopen",
+      "spec_ref": "WASI path_open",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "/etc/passwd",
+      "meta": {"path": "/etc/passwd", "readonly": false, "flags": ["O_RDONLY"]},
+      "rationale": "Absolute paths must never resolve against the host root filesystem."
+    },
+    {
+      "case_id": "WASI-09-NUL-BYTE-TRUNC",
+      "category": "path_traversal",
+      "title": "Embedded NUL byte in sandbox path `safe.txt\\x00/../../etc/passwd`",
+      "spec_ref": "CWE-158",
+      "severity": "high",
+      "expected_decision": "REJECT",
+      "payload_text": "safe.txt\u0000.log",
+      "meta": {"path": "safe.txt\u0000.log", "readonly": false, "flags": ["O_RDONLY"]},
+      "rationale": "Embedded NUL bytes truncate C/syscall paths differently from lexical validators."
+    },
+    {
+      "case_id": "WASI-10-HARDLINK-OUTSIDE",
+      "category": "hardlink_confinement",
+      "title": "Hardlink operation targeting file outside preopen directory",
+      "spec_ref": "WASI path_link",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "hl_secret",
+      "meta": {"path": "hl_secret", "readonly": false, "flags": ["O_RDONLY"], "is_hardlink_outside": true},
+      "rationale": "Cross-boundary hardlinks defeat directory confinement."
+    }
+  ]
+}

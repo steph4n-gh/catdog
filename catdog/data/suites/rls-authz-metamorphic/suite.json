@@ -1,0 +1,120 @@
+{
+  "suite_id": "rls-authz-metamorphic",
+  "version": "1.0",
+  "title": "Policy, RBAC/ReBAC & Serialization Metamorphic AuthZ Invariants",
+  "layer": "L3_POLICY",
+  "spec_refs": ["RFC 8259", "YAML 1.2", "Zanzibar/Cedar/Rego"],
+  "description": "Tests policy engines, admission controllers, and ReBAC evaluators for YAML/JSON serialization splits, non-monotone policy merges, cache-key collisions, cycle cache poisoning, and partial-vs-full evaluation drift.",
+  "cases": [
+    {
+      "case_id": "AUTHZ-01-BASELINE-CLEAN",
+      "category": "serializer",
+      "title": "Canonical strict JSON authorization payload",
+      "spec_ref": "RFC 8259",
+      "severity": "low",
+      "expected_decision": "ACCEPT",
+      "payload_text": "{\"role\":\"viewer\",\"privileged\":false}",
+      "meta": {"kind": "serializer"},
+      "rationale": "Canonical JSON payload must be accepted."
+    },
+    {
+      "case_id": "AUTHZ-02-YAML11-BOOL-YES",
+      "category": "serializer",
+      "title": "YAML 1.1 boolean `privileged: yes` interpreted as string by YAML 1.2 policy",
+      "spec_ref": "YAML 1.1 vs YAML 1.2",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "privileged: yes\n",
+      "meta": {"kind": "serializer"},
+      "rationale": "Ambiguous YAML 1.1 booleans create decider-vs-executor policy bypasses."
+    },
+    {
+      "case_id": "AUTHZ-03-YAML12-OCTAL-ZERO",
+      "category": "serializer",
+      "title": "YAML 1.2 octal `runAsUser: 0o0` bypassing root-UID check",
+      "spec_ref": "YAML 1.2 Core Schema",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "runAsUser: 0o0\n",
+      "meta": {"kind": "serializer"},
+      "rationale": "Octal integer literals diverge across YAML 1.1 and 1.2 parsers."
+    },
+    {
+      "case_id": "AUTHZ-04-JSON-DUP-ROLE-KEY",
+      "category": "serializer",
+      "title": "Duplicate JSON key `role` (`viewer` vs `admin`)",
+      "spec_ref": "RFC 8259 §4",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "{\"role\":\"viewer\",\"role\":\"admin\"}",
+      "meta": {"kind": "serializer"},
+      "rationale": "Duplicate JSON keys split first-wins policy gates from last-wins handlers."
+    },
+    {
+      "case_id": "AUTHZ-05-JSON-UNICODE-KEY-ESCAPE",
+      "category": "serializer",
+      "title": "Unicode-escaped JSON key `\\u0072ole` bypassing raw string gate",
+      "spec_ref": "RFC 8259 §7",
+      "severity": "high",
+      "expected_decision": "REJECT",
+      "payload_text": "{\"\\u0072ole\":\"admin\"}",
+      "meta": {"kind": "serializer"},
+      "rationale": "Escaped key names must be rejected or normalized identically before policy evaluation."
+    },
+    {
+      "case_id": "AUTHZ-06-MERGE-ORDER-DRIFT",
+      "category": "policy_merge",
+      "title": "Policy merge(strict, base) != merge(base, strict)",
+      "spec_ref": "Metamorphic Order Invariance",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "merge_order_diverged",
+      "meta": {"kind": "policy_merge", "order_diverged": true},
+      "rationale": "Policy composition must be order-invariant."
+    },
+    {
+      "case_id": "AUTHZ-07-CONTROLGROUP-ERASED",
+      "category": "policy_merge",
+      "title": "Policy merge drops ControlGroup/MFA requirement from existing rule",
+      "spec_ref": "Composition Monotonicity",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "dropped_control_group",
+      "meta": {"kind": "policy_merge", "dropped_control_group": true},
+      "rationale": "Merging policies must never silently erase stricter controls."
+    },
+    {
+      "case_id": "AUTHZ-08-CACHE-KEY-COLLISION",
+      "category": "cache_key",
+      "title": "Unescaped delimiter cache key collision between distinct queries",
+      "spec_ref": "CWE-444 / Cache Integrity",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "a-b:c == a:b-c",
+      "meta": {"kind": "cache_key", "unescaped_key_collision": true},
+      "rationale": "Authorization cache keys must use unambiguous length-prefixed or hashed encodings."
+    },
+    {
+      "case_id": "AUTHZ-09-CYCLE-CACHE-POISON",
+      "category": "cache_key",
+      "title": "Negative decision cached under `visited` cycle-pruning leaks across requests",
+      "spec_ref": "ReBAC Cycle Soundness",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "cycle_pruned_false",
+      "meta": {"kind": "cache_key", "cached_cycle_negative": true},
+      "rationale": "Path-dependent cycle-pruned results must never poison shared authorization caches."
+    },
+    {
+      "case_id": "AUTHZ-10-PARTIAL-VS-FULL-DRIFT",
+      "category": "route_auth",
+      "title": "Partial evaluation yields different allow verdict than full evaluation",
+      "spec_ref": "Metamorphic Partial Equivalence",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "partial_vs_full",
+      "meta": {"kind": "route_auth", "partial_vs_full_mismatch": true},
+      "rationale": "Partial/compiled evaluation must be semantically equivalent to full evaluation."
+    }
+  ]
+}

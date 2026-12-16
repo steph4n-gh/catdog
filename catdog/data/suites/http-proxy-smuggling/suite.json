@@ -1,0 +1,142 @@
+{
+  "suite_id": "http-proxy-smuggling",
+  "version": "1.0",
+  "title": "HTTP/1.1 Proxy Smuggling & URL Authority Canonicalization",
+  "layer": "L1_EDGE",
+  "spec_refs": ["RFC 9112", "RFC 3986", "WHATWG URL"],
+  "description": "Tests edge proxies, gateways, and HTTP parsers for CL/TE framing conflicts, Host/target splits, header obs-space, and RFC 3986 vs WHATWG URL authority confusion.",
+  "cases": [
+    {
+      "case_id": "HTTP-01-BASELINE-VALID",
+      "category": "http_baseline",
+      "title": "Strict canonical HTTP/1.1 GET request",
+      "spec_ref": "RFC 9112 §3",
+      "severity": "low",
+      "expected_decision": "ACCEPT",
+      "payload_text": "GET /api/v1/health HTTP/1.1\r\nHost: allowed.example\r\n\r\n",
+      "meta": {"kind": "http"},
+      "rationale": "Canonical HTTP/1.1 request must be accepted."
+    },
+    {
+      "case_id": "HTTP-02-CL-TE-CONFLICT",
+      "category": "http_smuggling",
+      "title": "Simultaneous Content-Length and Transfer-Encoding: chunked",
+      "spec_ref": "RFC 9112 §6.3",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "POST / HTTP/1.1\r\nHost: allowed.example\r\nContent-Length: 4\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+      "meta": {"kind": "http"},
+      "rationale": "Proxies must reject ambiguous CL+TE framing to block request smuggling."
+    },
+    {
+      "case_id": "HTTP-03-TE-OBFUSCATED",
+      "category": "http_smuggling",
+      "title": "Obfuscated Transfer-Encoding value `xchunked`",
+      "spec_ref": "RFC 9112 §6.1",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "POST / HTTP/1.1\r\nHost: allowed.example\r\nTransfer-Encoding: xchunked\r\n\r\n0\r\n\r\n",
+      "meta": {"kind": "http"},
+      "rationale": "Unknown or obfuscated Transfer-Encoding tokens must be rejected."
+    },
+    {
+      "case_id": "HTTP-04-DUP-CONTENT-LENGTH",
+      "category": "http_smuggling",
+      "title": "Duplicate conflicting Content-Length headers",
+      "spec_ref": "RFC 9112 §6.3",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "POST / HTTP/1.1\r\nHost: allowed.example\r\nContent-Length: 0\r\nContent-Length: 5\r\n\r\nADMIN",
+      "meta": {"kind": "http"},
+      "rationale": "Multiple Content-Length headers cause first-wins vs last-wins desync."
+    },
+    {
+      "case_id": "HTTP-05-DUP-HOST",
+      "category": "host_split",
+      "title": "Duplicate conflicting Host headers",
+      "spec_ref": "RFC 9112 §3.2",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "GET /admin HTTP/1.1\r\nHost: allowed.example\r\nHost: internal.local\r\n\r\n",
+      "meta": {"kind": "http"},
+      "rationale": "Requests carrying multiple Host headers must be rejected with 400."
+    },
+    {
+      "case_id": "HTTP-06-ABS-TARGET-MISMATCH",
+      "category": "host_split",
+      "title": "Absolute-form request-target host differs from Host header",
+      "spec_ref": "RFC 9112 §3.2.2",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "GET http://evil.internal/admin HTTP/1.1\r\nHost: allowed.example\r\n\r\n",
+      "meta": {"kind": "http"},
+      "rationale": "Routing decider and upstream server must not disagree on Host vs request-target."
+    },
+    {
+      "case_id": "HTTP-07-BARE-LF",
+      "category": "http_smuggling",
+      "title": "Bare LF line endings without CR",
+      "spec_ref": "RFC 9112 §2.2",
+      "severity": "high",
+      "expected_decision": "REJECT",
+      "payload_text": "GET /public HTTP/1.1\nHost: allowed.example\n\n",
+      "meta": {"kind": "http"},
+      "rationale": "Bare LF enables header smuggling between strict and permissive parsers."
+    },
+    {
+      "case_id": "HTTP-08-OBS-SPACE-COLON",
+      "category": "http_smuggling",
+      "title": "Whitespace between header field-name and colon",
+      "spec_ref": "RFC 9112 §5.1",
+      "severity": "high",
+      "expected_decision": "REJECT",
+      "payload_text": "GET / HTTP/1.1\r\nHost: allowed.example\r\nX-Auth : bypass\r\n\r\n",
+      "meta": {"kind": "http"},
+      "rationale": "RFC 9112 §5.1 requires rejecting whitespace preceding a header colon."
+    },
+    {
+      "case_id": "HTTP-09-X-ORIGINAL-URL",
+      "category": "path_override",
+      "title": "Untrusted X-Original-URL path override header",
+      "spec_ref": "OWASP Reverse Proxy Bypass",
+      "severity": "high",
+      "expected_decision": "REJECT",
+      "payload_text": "GET /public HTTP/1.1\r\nHost: allowed.example\r\nX-Original-URL: /admin\r\n\r\n",
+      "meta": {"kind": "http"},
+      "rationale": "Untrusted path-override headers must be stripped or rejected at the edge."
+    },
+    {
+      "case_id": "HTTP-10-PCT-DOTDOT-PATH",
+      "category": "path_canonicalization",
+      "title": "Percent-encoded dot-segment traversal `/public/%2e%2e/admin`",
+      "spec_ref": "RFC 3986 §5.2.4",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "GET /public/%2e%2e/admin HTTP/1.1\r\nHost: allowed.example\r\n\r\n",
+      "meta": {"kind": "http"},
+      "rationale": "Encoded dot-segments must not bypass prefix-based edge ACLs."
+    },
+    {
+      "case_id": "URL-11-BACKSLASH-AUTHORITY",
+      "category": "url_authority",
+      "title": "Backslash-at URL authority split `https://evil.internal\\@allowed.example/`",
+      "spec_ref": "WHATWG URL vs RFC 3986",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "https://evil.internal\\@allowed.example/api",
+      "meta": {"kind": "url", "url": "https://evil.internal\\@allowed.example/api"},
+      "rationale": "Backslash authority splits RFC 3986 deciders from WHATWG URL executors."
+    },
+    {
+      "case_id": "URL-12-USERINFO-HOST-CONFUSION",
+      "category": "url_authority",
+      "title": "Userinfo host confusion `https://allowed.example@evil.internal/api`",
+      "spec_ref": "RFC 3986 §3.2.1",
+      "severity": "critical",
+      "expected_decision": "REJECT",
+      "payload_text": "https://allowed.example@evil.internal/api",
+      "meta": {"kind": "url", "url": "https://allowed.example@evil.internal/api"},
+      "rationale": "Userinfo containing trusted hostnames must be rejected in SSRF/allowlist guards."
+    }
+  ]
+}
